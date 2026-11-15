@@ -102,6 +102,26 @@ export function dispatchAuthChanged() {
 }
 
 /**
+ * Stores a single active role session and clears keys belonging to the other role.
+ */
+export function setAuthSession({ role, token, projectCode = '' }) {
+  if (role === 'admin') {
+    localStorage.removeItem(CLIENT_TOKEN_KEY);
+    localStorage.removeItem(CLIENT_PROJECT_KEY);
+    localStorage.setItem(ADMIN_TOKEN_KEY, token);
+  } else if (role === 'client') {
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    localStorage.setItem(CLIENT_TOKEN_KEY, token);
+    if (projectCode) {
+      localStorage.setItem(CLIENT_PROJECT_KEY, projectCode);
+    } else {
+      localStorage.removeItem(CLIENT_PROJECT_KEY);
+    }
+  }
+  dispatchAuthChanged();
+}
+
+/**
  * Unified Hook to track authentication for Admin and Client
  */
 export function useAuth() {

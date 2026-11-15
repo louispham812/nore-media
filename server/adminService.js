@@ -253,10 +253,13 @@ export function verifyClientLogin(identifier, password, projectProgressList = []
   if (!identifier || !password) return null;
   const cleanId = String(identifier).trim();
   const cleanPass = String(password).trim();
+  if (!cleanPass) return null;
 
   for (const item of projectProgressList) {
     if (matchesProjectCode(cleanId, item.projectCode)) {
-      if (safeCompare(cleanPass, String(item.pin || '').trim())) {
+      const storedPin = String(item.pin || '').trim();
+      if (!storedPin) continue;
+      if (safeCompare(cleanPass, storedPin)) {
         return item;
       }
     }
@@ -409,7 +412,7 @@ export function parseProjectProgressSheet(rows = []) {
     items.push({
       id: projectCode || `PRG-${idx + 1}`,
       projectCode: projectCode || `PRG-${idx + 1}`,
-      pin: pin || '123456',
+      pin: pin || '',
       projectName: projectName || 'Chưa đặt tên',
       clientBrand: clientBrand || '—',
       service: service || '—',
@@ -776,7 +779,10 @@ export async function addProjectProgress(config, progressData = {}) {
     newCode = `NR-${String(maxNum + 1).padStart(3, '0')}`;
   }
 
-  const pin = String(progressData.pin || '123456').trim();
+  const rawPin = progressData.pin !== undefined && progressData.pin !== null
+    ? String(progressData.pin).trim()
+    : '';
+  const pin = rawPin || String(crypto.randomInt(100000, 1000000));
   const projectName = (progressData.projectName || progressData.name || '').trim();
   const clientBrand = (progressData.clientBrand || progressData.brand || '').trim();
   const service = (progressData.service || '').trim();
@@ -872,7 +878,7 @@ export async function updateProjectProgress(config, projectCode, progressData = 
   const existingRow = existingRowRes.data.values?.[0] || [];
 
   const updatedCode = String(progressData.projectCode || progressData.id || existingRow[0] || projectCode).trim();
-  const pin = progressData.pin !== undefined ? String(progressData.pin).trim() : (existingRow[1] || '123456');
+  const pin = progressData.pin !== undefined ? String(progressData.pin).trim() : (existingRow[1] || '');
   const projectName = progressData.projectName !== undefined ? String(progressData.projectName).trim() : (existingRow[2] || '');
   const clientBrand = progressData.clientBrand !== undefined ? String(progressData.clientBrand).trim() : (existingRow[3] || '');
   const service = progressData.service !== undefined ? String(progressData.service).trim() : (existingRow[4] || '');

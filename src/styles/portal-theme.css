@@ -1,0 +1,192 @@
+/* ==========================================================================
+   NORE MEDIA — SHARED PORTAL THEME TOKENS (DARK SLATE & LIGHT MODE)
+   ========================================================================== */
+
+:root,
+[data-portal-theme='dark'] {
+  color-scheme: dark;
+
+  --portal-bg: #0b0f17;
+  --portal-bg-elevated: #0f1522;
+  --portal-surface: #161f30;
+  --portal-surface-2: #1d283d;
+  --portal-surface-hover: #25334d;
+  --portal-inset: #0e1420;
+
+  --portal-border: rgba(148, 163, 184, 0.24);
+  --portal-border-subtle: rgba(148, 163, 184, 0.16);
+  --portal-border-hover: rgba(148, 163, 184, 0.45);
+  --portal-border-focus: #60a5fa;
+  --portal-focus-ring: #60a5fa;
+  --portal-focus-glow: rgba(96, 165, 250, 0.18);
+
+  --portal-text: #f8fafc;
+  --portal-text-secondary: #cbd5e1;
+  --portal-text-muted: #94a3b8;
+  --portal-placeholder: #94a3b8;
+
+  --portal-cta-bg: #f8fafc;
+  --portal-cta-hover: #e2e8f0;
+  --portal-cta-text: #0b0f17;
+
+  --portal-shadow: 0 14px 36px rgba(2, 6, 23, 0.52);
+  --portal-card-shadow: 0 28px 64px rgba(2, 6, 23, 0.6);
+  --portal-header-bg: rgba(11, 15, 23, 0.92);
+  --portal-backdrop: rgba(11, 15, 23, 0.82);
+  --portal-grid-line: rgba(148, 163, 184, 0.06);
+  --portal-showcase-glow: rgba(59, 130, 246, 0.14);
+
+  /* Semantic Status Colors */
+  --portal-emerald: #34d399;
+  --portal-emerald-text: #6ee7b7;
+  --portal-emerald-solid: #10b981;
+  --portal-emerald-soft: rgba(16, 185, 129, 0.14);
+  --portal-emerald-border: rgba(52, 211, 153, 0.38);
+  --portal-emerald-gradient: linear-gradient(90deg, #059669, #34d399);
+
+  --portal-blue: #60a5fa;
+  --portal-blue-text: #93c5fd;
+  --portal-blue-solid: #3b82f6;
+  --portal-blue-soft: rgba(59, 130, 246, 0.15);
+  --portal-blue-border: rgba(96, 165, 250, 0.42);
+  --portal-blue-gradient: linear-gradient(90deg, #2563eb, #60a5fa);
+
+  --portal-amber: #fbbf24;
+  --portal-amber-text: #fde68a;
+  --portal-amber-solid: #f59e0b;
+  --portal-amber-soft: rgba(245, 158, 11, 0.14);
+  --portal-amber-border: rgba(251, 191, 36, 0.4);
+
+  --portal-danger: #fca5a5;
+  --portal-danger-strong: #f87171;
+  --portal-danger-solid: #ef4444;
+  --portal-danger-soft: rgba(239, 68, 68, 0.14);
+  --portal-danger-border: rgba(248, 113, 113, 0.38);
+
+  /* Admin Token Aliases */
+  --admin-bg: var(--portal-bg);
+  --admin-bg-alt: var(--portal-bg-elevated);
+  --admin-bg-surface: var(--portal-surface);
+  --admin-surface: var(--portal-surface-2);
+  --admin-surface-card: var(--portal-surface);
+  --admin-surface-hover: var(--portal-surface-hover);
+  --admin-surface-active: var(--portal-surface-hover);
+  --admin-border: var(--portal-border);
+  --admin-border-subtle: var(--portal-border-subtle);
+  --admin-border-hover: var(--portal-border-hover);
+  --admin-border-focus: var(--portal-border-focus);
+  --admin-text: var(--portal-text);
+  --admin-text-secondary: var(--portal-text-secondary);
+  --admin-muted: var(--portal-text-muted);
+  --admin-accent: var(--portal-blue-solid);
+  --admin-teal: var(--portal-blue);
+  --admin-teal-soft: var(--portal-blue-soft);
+  --admin-cyan: var(--portal-blue);
+  --admin-cyan-soft: var(--portal-blue-soft);
+  --admin-emerald: var(--portal-emerald);
+  --admin-emerald-soft: var(--portal-emerald-soft);
+  --admin-indigo: var(--portal-blue);
+  --admin-indigo-soft: var(--portal-blue-soft);
+  --admin-amber: var(--portal-amber);
+  --admin-amber-soft: var(--portal-amber-soft);
+  --admin-rose: var(--portal-danger-strong);
+  --admin-rose-soft: var(--portal-danger-soft);
+  --admin-shadow: var(--portal-shadow);
+}
+
+[data-portal-theme='light'] {
+  color-scheme: light;
+
+  --portal-bg: #f8fafc;
+  --portal-bg-elevated: #f1f5f9;
+  --portal-surface: #ffffff;
+  --portal-surface-2: #f1f5f9;
+  --portal-surface-hover: #e2e8f0;
+  --portal-inset: #f8fafc;
+
+  --portal-border: #cbd5e1;
+  --portal-border-subtle: #e2e8f0;
+  --portal-border-hover: #94a3b8;
+  --portal-border-focus: #2563eb;
+  --portal-focus-ring: #2563eb;
+  --portal-focus-glow: rgba(37, 99, 235, 0.14);
+
+  --portal-text: #0f172a;
+  --portal-text-secondary: #334155;
+  --portal-text-muted: #475569;
+  --portal-placeholder: #64748b;
+
+  --portal-cta-bg: #0f172a;
+  --portal-cta-hover: #1e293b;
+  --portal-cta-text: #ffffff;
+
+  --portal-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  --portal-card-shadow: 0 24px 56px rgba(15, 23, 42, 0.1);
+  --portal-header-bg: rgba(255, 255, 255, 0.92);
+  --portal-backdrop: rgba(15, 23, 42, 0.45);
+  --portal-grid-line: rgba(100, 116, 139, 0.12);
+  --portal-showcase-glow: rgba(37, 99, 235, 0.09);
+
+  /* Semantic Status Colors (Light AA+ Contrast) */
+  --portal-emerald: #047857;
+  --portal-emerald-text: #065f46;
+  --portal-emerald-solid: #059669;
+  --portal-emerald-soft: rgba(16, 185, 129, 0.11);
+  --portal-emerald-border: rgba(5, 150, 105, 0.34);
+  --portal-emerald-gradient: linear-gradient(90deg, #059669, #10b981);
+
+  --portal-blue: #1d4ed8;
+  --portal-blue-text: #1e40af;
+  --portal-blue-solid: #2563eb;
+  --portal-blue-soft: rgba(37, 99, 235, 0.1);
+  --portal-blue-border: rgba(37, 99, 235, 0.32);
+  --portal-blue-gradient: linear-gradient(90deg, #1d4ed8, #3b82f6);
+
+  --portal-amber: #b45309;
+  --portal-amber-text: #92400e;
+  --portal-amber-solid: #d97706;
+  --portal-amber-soft: #fffbeb;
+  --portal-amber-border: rgba(217, 119, 6, 0.38);
+
+  --portal-danger: #b91c1c;
+  --portal-danger-strong: #dc2626;
+  --portal-danger-solid: #dc2626;
+  --portal-danger-soft: #fef2f2;
+  --portal-danger-border: #fecaca;
+}
+
+/* Shared Sáng/Tối Theme Toggle Button */
+.portal-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--portal-border);
+  background: var(--portal-surface-2);
+  color: var(--portal-text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.portal-theme-toggle:hover {
+  background: var(--portal-surface-hover);
+  border-color: var(--portal-border-hover);
+}
+
+.portal-theme-toggle:focus-visible {
+  outline: 2px solid var(--portal-focus-ring);
+  outline-offset: 2px;
+}
+
+.portal-theme-toggle svg {
+  flex-shrink: 0;
+  color: var(--portal-amber);
+}

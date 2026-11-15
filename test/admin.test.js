@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { app } from '../server/index.js';
+import { app, getAuthConfig } from '../server/index.js';
 import {
   signAdminToken,
   signClientToken,
@@ -9,11 +9,20 @@ import {
   verifyClientToken,
   matchesProjectCode,
   verifyClientLogin,
+  parseProjectProgressSheet,
+  invalidateSheetsCache,
   serializeMilestones,
   parseMilestones,
   safeCompare,
 } from '../server/adminService.js';
-import { isJwtValid } from '../src/hooks/useAdminAuth.js';
+import { isJwtValid, setAuthSession, getStoredAuthState, ADMIN_TOKEN_KEY, CLIENT_TOKEN_KEY, CLIENT_PROJECT_KEY } from '../src/hooks/useAdminAuth.js';
+import { PORTAL_THEME_KEY, getStoredPortalTheme, setStoredPortalTheme } from '../src/hooks/usePortalTheme.js';
+import {
+  sanitizeRedirectPath,
+  sanitizeExternalUrl,
+  parseApiResponse,
+  validateLoginFields,
+} from '../src/utils/authUtils.js';
 
 test('adminService token signing and verification', () => {
   const secret = 'super-secret-key-12345';
@@ -323,4 +332,217 @@ test('serializeMilestones and parseMilestones bi-directional conversion', () => 
   assert.equal(parsedFromEmoji[0].status, 'completed');
   assert.equal(parsedFromEmoji[1].status, 'in_progress');
   assert.equal(parsedFromEmoji[2].status, 'pending');
+});
+
+test('getAuthConfig rejects missing env vars and placeholder production secret', () => {
+  const missingRes = getAuthConfig({ ADMIN_EMAIL: '', ADMIN_PASSWORD: '', ADMIN_TOKEN_SECRET: '' });
+  assert.ok(Array.isArray(missingRes.missing));
+  assert.equal(missingRes.missing.length, 3);
+
+  const prodPlaceholder = getAuthConfig({
+    NODE_ENV: 'production',
+    ADMIN_EMAIL: 'admin@noreagency.com',
+    ADMIN_PASSWORD: 'StrongPassword!1',
+    ADMIN_TOKEN_SECRET: 'change-this-to-a-secure-random-secret',
+  });
+  assert.ok(prodPlaceholder.invalid);
+
+  const valid = getAuthConfig({
+    NODE_ENV: 'production',
+    ADMIN_EMAIL: 'Admin@NoreAgency.com ',
+    ADMIN_PASSWORD: 'StrongPassword!1',
+    ADMIN_TOKEN_SECRET: 'real-64-char-secret-value-for-signing',
+  });
+  assert.equal(valid.adminEmail, 'admin@noreagency.com');
+  assert.equal(valid.tokenSecret, 'real-64-char-secret-value-for-signing');
+});
+
+test('parseProjectProgressSheet and verifyClientLogin never invent default 123456 PIN for empty PIN rows', () => {
+  const rows = [
+    ['Mã Dự Án', 'Mã PIN', 'Tên Dự Án'],
+    ['NR-099', '', 'Dự án chưa cấp PIN'],
+    ['NR-100', '987654', 'Dự án có PIN riêng'],
+  ];
+  const parsed = parseProjectProgressSheet(rows);
+  assert.equal(parsed[0].pin, '');
+  assert.equal(verifyClientLogin('NR-099', '123456', parsed), null);
+  assert.equal(verifyClientLogin('NR-099', '', parsed), null);
+  assert.equal(verifyClientLogin('NR-100', '987654', parsed)?.projectCode, 'NR-100');
+});
+
+test('Auth security edge cases: missing secret 503, wrong admin pass skips Sheets, Sheets down returns 503', async (t) => {
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const savedEnv = {
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
+    ADMIN_TOKEN_SECRET: process.env.ADMIN_TOKEN_SECRET,
+    GOOGLE_SERVICE_ACCOUNT_EMAIL: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    GOOGLE_PRIVATE_KEY: process.env.GOOGLE_PRIVATE_KEY,
+    GOOGLE_SHEETS_SPREADSHEET_ID: process.env.GOOGLE_SHEETS_SPREADSHEET_ID,
+  };
+
+  t.after(() => {
+    Object.assign(process.env, savedEnv);
+    invalidateSheetsCache();
+    server.close();
+  });
+
+  // 1. Missing ADMIN_TOKEN_SECRET -> 503 on login and protected routes
+  process.env.ADMIN_TOKEN_SECRET = '';
+  const resNoSecretLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: savedEnv.ADMIN_EMAIL, password: savedEnv.ADMIN_PASSWORD }),
+  });
+  assert.equal(resNoSecretLogin.status, 503);
+
+  const resNoSecretMe = await fetch(`${baseUrl}/api/admin/me`, {
+    headers: { Authorization: 'Bearer some.fake.token' },
+  });
+  assert.equal(resNoSecretMe.status, 503);
+
+  // Restore secret, clear Google Sheets credentials & cache
+  process.env.ADMIN_TOKEN_SECRET = savedEnv.ADMIN_TOKEN_SECRET;
+  process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = '';
+  process.env.GOOGLE_PRIVATE_KEY = '';
+  process.env.GOOGLE_SHEETS_SPREADSHEET_ID = '';
+  invalidateSheetsCache();
+
+  // 2. Wrong password for Admin email returns 401 without calling Sheets
+  const resWrongAdmin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: savedEnv.ADMIN_EMAIL, password: 'WrongAdminPassword!' }),
+  });
+  assert.equal(resWrongAdmin.status, 401);
+
+  // 3. Client login when Google Sheets unavailable returns 503 instead of 401
+  const resSheetsDown = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'NR-001', password: '123456' }),
+  });
+  assert.equal(resSheetsDown.status, 503);
+});
+
+test('authUtils sanitizes redirects, external URLs, validates login fields, and safely parses non-JSON responses', async () => {
+  // Redirect sanitization
+  assert.equal(sanitizeRedirectPath('/admin', '/tien-do'), '/admin');
+  assert.equal(sanitizeRedirectPath('/tien-do?code=NR-001', '/admin'), '/tien-do?code=NR-001');
+  assert.equal(sanitizeRedirectPath('//evil.com', '/admin'), '/admin');
+  assert.equal(sanitizeRedirectPath('https://evil.com/phish', '/admin'), '/admin');
+  assert.equal(sanitizeRedirectPath('/\\evil.com', '/admin'), '/admin');
+  assert.equal(sanitizeRedirectPath('/login', '/admin'), '/admin');
+
+  // External URL sanitization
+  assert.equal(sanitizeExternalUrl('https://vimeo.com/123'), 'https://vimeo.com/123');
+  assert.equal(sanitizeExternalUrl('http://localhost:3000/demo'), 'http://localhost:3000/demo');
+  assert.equal(sanitizeExternalUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(sanitizeExternalUrl('/relative/path'), '');
+
+  // Field validation
+  const bad = validateLoginFields('   ', '');
+  assert.equal(bad.valid, false);
+  assert.ok(bad.errors.identifier);
+  assert.ok(bad.errors.password);
+  assert.ok(bad.summary);
+
+  const ok = validateLoginFields('NR-001', '123456');
+  assert.equal(ok.valid, true);
+  assert.deepEqual(ok.errors, { identifier: '', password: '' });
+
+  // Safe JSON response parsing (including 502 HTML / 429 text)
+  const htmlRes = new Response('<html><body>502 Bad Gateway</body></html>', {
+    status: 502,
+    headers: { 'Content-Type': 'text/html' },
+  });
+  await assert.rejects(() => parseApiResponse(htmlRes), /502/);
+
+  const okJsonRes = new Response(JSON.stringify({ ok: true, role: 'client' }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+  const parsedOk = await parseApiResponse(okJsonRes);
+  assert.equal(parsedOk.role, 'client');
+});
+
+test('setAuthSession clears opposite role tokens to avoid session conflicts', () => {
+  const store = new Map();
+  const prevStorage = globalThis.localStorage;
+  const prevWindow = globalThis.window;
+
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  globalThis.window = { dispatchEvent: () => true };
+
+  try {
+    const secret = 'test-secret';
+    const adminJwt = signAdminToken({ email: 'admin@noreagency.com', role: 'admin' }, secret);
+    const clientJwt = signClientToken({ projectCode: 'NR-001', role: 'client' }, secret);
+
+    setAuthSession({ role: 'admin', token: adminJwt });
+    assert.equal(localStorage.getItem(ADMIN_TOKEN_KEY), adminJwt);
+    assert.equal(localStorage.getItem(CLIENT_TOKEN_KEY), null);
+
+    setAuthSession({ role: 'client', token: clientJwt, projectCode: 'NR-001' });
+    assert.equal(localStorage.getItem(ADMIN_TOKEN_KEY), null);
+    assert.equal(localStorage.getItem(CLIENT_TOKEN_KEY), clientJwt);
+    assert.equal(localStorage.getItem(CLIENT_PROJECT_KEY), 'NR-001');
+    assert.equal(getStoredAuthState().role, 'client');
+  } finally {
+    globalThis.localStorage = prevStorage;
+    globalThis.window = prevWindow;
+  }
+});
+
+test('portal theme persists nore_portal_theme with dark default fallback', () => {
+  const store = new Map();
+  const prevStorage = globalThis.localStorage;
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  let dispatched = 0;
+
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  globalThis.window = {
+    dispatchEvent: () => {
+      dispatched += 1;
+      return true;
+    },
+  };
+  globalThis.document = { documentElement: { dataset: {} } };
+
+  try {
+    assert.equal(PORTAL_THEME_KEY, 'nore_portal_theme');
+    assert.equal(getStoredPortalTheme(), 'dark');
+
+    store.set('nore_portal_theme', 'invalid');
+    assert.equal(getStoredPortalTheme(), 'dark');
+
+    assert.equal(setStoredPortalTheme('light'), 'light');
+    assert.equal(localStorage.getItem('nore_portal_theme'), 'light');
+    assert.equal(getStoredPortalTheme(), 'light');
+    assert.equal(document.documentElement.dataset.portalTheme, 'light');
+    assert.equal(dispatched, 1);
+
+    assert.equal(setStoredPortalTheme('dark'), 'dark');
+    assert.equal(localStorage.getItem('nore_portal_theme'), 'dark');
+    assert.equal(document.documentElement.dataset.portalTheme, 'dark');
+    assert.equal(dispatched, 2);
+  } finally {
+    globalThis.localStorage = prevStorage;
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+  }
 });

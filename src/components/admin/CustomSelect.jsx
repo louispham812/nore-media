@@ -320,7 +320,7 @@ export default function CustomSelect({
                           height="14"
                           viewBox="0 0 24 24"
                           fill="none"
-                          stroke="#ffffff"
+                          stroke="currentColor"
                           strokeWidth="3"
                           strokeLinecap="round"
                           strokeLinejoin="round"

@@ -333,7 +333,7 @@ export default function DatePicker({
                 type="button"
                 className="admin-calendar-quick-btn"
                 onClick={handleClear}
-                style={{ color: '#f87171' }}
+                style={{ color: 'var(--portal-danger-strong)' }}
               >
                 Xóa ngày
               </button>

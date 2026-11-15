@@ -26,9 +26,10 @@ import {
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
-const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (process.env.VERCEL ? 1 : 0));
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(rootDir, 'dist');
+const PLACEHOLDER_TOKEN_SECRET = 'change-this-to-a-secure-random-secret';
 
 if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
   throw new Error('TRUST_PROXY_HOPS phải là số nguyên không âm.');
@@ -372,15 +373,67 @@ app.post('/api/contact', contactRateLimit, async (req, res) => {
   return res.status(result.status).json(result.body);
 });
 
+export function getAuthConfig(env = process.env) {
+  const missing = ['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'ADMIN_TOKEN_SECRET'].filter((key) => !env[key]?.trim());
+  if (missing.length) {
+    return { missing };
+  }
+
+  const tokenSecret = env.ADMIN_TOKEN_SECRET.trim();
+  if (env.NODE_ENV === 'production' && tokenSecret === PLACEHOLDER_TOKEN_SECRET) {
+    return { invalid: 'ADMIN_TOKEN_SECRET đang sử dụng giá trị mẫu không an toàn trong môi trường production.' };
+  }
+
+  return {
+    adminEmail: env.ADMIN_EMAIL.trim().toLowerCase(),
+    adminPassword: env.ADMIN_PASSWORD,
+    tokenSecret,
+  };
+}
+
+function getSheetsConfig(env = process.env) {
+  return {
+    serviceAccountEmail: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+    privateKey: env.GOOGLE_PRIVATE_KEY?.replace(/^"|"$/g, '').replace(/\\n/g, '\n'),
+    spreadsheetId: env.GOOGLE_SHEETS_SPREADSHEET_ID,
+    sheetName: env.GOOGLE_SHEETS_SHEET_NAME || 'KhachHang',
+  };
+}
+
+function resolveAuthConfigOr503(res) {
+  const authConfig = getAuthConfig();
+  if (authConfig.missing || authConfig.invalid) {
+    res.status(503).json({
+      error: 'Hệ thống xác thực chưa được cấu hình đầy đủ.',
+    });
+    return null;
+  }
+  return authConfig;
+}
+
+function issueAdminLoginPayload(authConfig) {
+  const token = signAdminToken({ email: authConfig.adminEmail, role: 'admin' }, authConfig.tokenSecret);
+  return {
+    ok: true,
+    message: 'Đăng nhập thành công.',
+    role: 'admin',
+    token,
+    expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+    user: { email: authConfig.adminEmail, role: 'admin' },
+    admin: { email: authConfig.adminEmail },
+  };
+}
+
 function authAdmin(req, res, next) {
   const authHeader = req.get('Authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!match) {
     return res.status(401).json({ error: 'Yêu cầu đăng nhập quản trị viên để tiếp tục.' });
   }
-  const token = match[1];
-  const secret = process.env.ADMIN_TOKEN_SECRET || 'nore-media-admin-default-secret';
-  const admin = verifyAdminToken(token, secret);
+  const authConfig = resolveAuthConfigOr503(res);
+  if (!authConfig) return;
+
+  const admin = verifyAdminToken(match[1], authConfig.tokenSecret);
   if (!admin) {
     return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.' });
   }
@@ -394,9 +447,10 @@ function authClient(req, res, next) {
   if (!match) {
     return res.status(401).json({ error: 'Yêu cầu đăng nhập để xem tiến độ.' });
   }
-  const token = match[1];
-  const secret = process.env.ADMIN_TOKEN_SECRET || 'nore-media-admin-default-secret';
-  const user = verifyClientToken(token, secret);
+  const authConfig = resolveAuthConfigOr503(res);
+  if (!authConfig) return;
+
+  const user = verifyClientToken(match[1], authConfig.tokenSecret);
   if (!user) {
     return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.' });
   }
@@ -413,30 +467,29 @@ app.post('/api/auth/login', adminLoginRateLimit, async (req, res) => {
     return res.status(400).json({ error: 'Vui lòng nhập đầy đủ Mã Dự Án / Email và Mật khẩu / Mã PIN.' });
   }
 
-  const expectedAdminEmail = (process.env.ADMIN_EMAIL || 'admin@noreagency.com').toLowerCase().trim();
-  const expectedAdminPassword = process.env.ADMIN_PASSWORD || 'NoreAdmin@2026!';
-  const secret = process.env.ADMIN_TOKEN_SECRET || 'nore-media-admin-default-secret';
+  const authConfig = resolveAuthConfigOr503(res);
+  if (!authConfig) return;
 
-  // 1. Check if Admin credentials match
-  const isEmailMatch = providedId.toLowerCase() === expectedAdminEmail;
-  const isPassMatch = safeCompare(providedPassword, expectedAdminPassword);
+  // 1. Check Admin credentials first; never fall through to Sheets on an email identifier
+  if (providedId.toLowerCase() === authConfig.adminEmail) {
+    if (safeCompare(providedPassword, authConfig.adminPassword)) {
+      return res.status(200).json(issueAdminLoginPayload(authConfig));
+    }
+    return res.status(401).json({
+      error: 'Thông tin đăng nhập không chính xác. Vui lòng kiểm tra lại Mã Dự Án / Email hoặc Mã PIN / Mật khẩu.',
+    });
+  }
 
-  if (isEmailMatch && isPassMatch) {
-    const token = signAdminToken({ email: expectedAdminEmail, role: 'admin' }, secret);
-    return res.status(200).json({
-      ok: true,
-      role: 'admin',
-      token,
-      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
-      user: { email: expectedAdminEmail, role: 'admin' },
-      admin: { email: expectedAdminEmail },
+  if (providedId.includes('@')) {
+    return res.status(401).json({
+      error: 'Thông tin đăng nhập không chính xác. Vui lòng kiểm tra lại Mã Dự Án / Email hoặc Mã PIN / Mật khẩu.',
     });
   }
 
   // 2. Check if Client credentials match in 'Tiến Độ Dự Án'
   try {
-    const config = getConfiguration();
-    const data = await getSheetsAdminData(config);
+    const sheetsConfig = getSheetsConfig();
+    const data = await getSheetsAdminData(sheetsConfig);
     const matchedProject = verifyClientLogin(providedId, providedPassword, data.projectProgress || []);
 
     if (matchedProject) {
@@ -445,7 +498,7 @@ app.post('/api/auth/login', adminLoginRateLimit, async (req, res) => {
         role: 'client',
         clientBrand: matchedProject.clientBrand,
         projectName: matchedProject.projectName,
-      }, secret);
+      }, authConfig.tokenSecret);
 
       const { pin, ...clientSafe } = matchedProject;
       return res.status(200).json({
@@ -459,6 +512,9 @@ app.post('/api/auth/login', adminLoginRateLimit, async (req, res) => {
     }
   } catch (err) {
     console.error('Error verifying client login:', err);
+    return res.status(503).json({
+      error: 'Hệ thống dữ liệu dự án tạm thời gián đoạn. Vui lòng thử lại sau.',
+    });
   }
 
   return res.status(401).json({
@@ -468,10 +524,6 @@ app.post('/api/auth/login', adminLoginRateLimit, async (req, res) => {
 
 app.post('/api/admin/login', adminLoginRateLimit, (req, res) => {
   const { email, password } = req.body || {};
-  const expectedEmail = (process.env.ADMIN_EMAIL || 'admin@noreagency.com').toLowerCase().trim();
-  const expectedPassword = process.env.ADMIN_PASSWORD || 'NoreAdmin@2026!';
-  const secret = process.env.ADMIN_TOKEN_SECRET || 'nore-media-admin-default-secret';
-
   const providedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
   const providedPassword = typeof password === 'string' ? password : '';
 
@@ -479,19 +531,14 @@ app.post('/api/admin/login', adminLoginRateLimit, (req, res) => {
     return res.status(400).json({ error: 'Vui lòng nhập đầy đủ Email và Mật khẩu.' });
   }
 
-  const isEmailMatch = providedEmail === expectedEmail;
-  const isPassMatch = safeCompare(providedPassword, expectedPassword);
+  const authConfig = resolveAuthConfigOr503(res);
+  if (!authConfig) return;
 
-  if (!isEmailMatch || !isPassMatch) {
+  if (providedEmail !== authConfig.adminEmail || !safeCompare(providedPassword, authConfig.adminPassword)) {
     return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác.' });
   }
 
-  const token = signAdminToken({ email: expectedEmail }, secret);
-  return res.status(200).json({
-    message: 'Đăng nhập thành công.',
-    token,
-    admin: { email: expectedEmail },
-  });
+  return res.status(200).json(issueAdminLoginPayload(authConfig));
 });
 
 app.get('/api/admin/me', authAdmin, (req, res) => {

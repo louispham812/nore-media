@@ -1,12 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import AdminLogin from '../components/admin/AdminLogin.jsx';
 import AdminPortal from '../components/admin/AdminPortal.jsx';
-import { ADMIN_TOKEN_KEY, ADMIN_AUTH_EVENT } from '../hooks/useAdminAuth.js';
+import { ADMIN_TOKEN_KEY, dispatchAuthChanged, setAuthSession } from '../hooks/useAdminAuth.js';
+import { usePortalTheme } from '../hooks/usePortalTheme.js';
+import { parseApiResponse } from '../utils/authUtils.js';
 import '../styles/admin.css';
 
 const TOKEN_KEY = ADMIN_TOKEN_KEY;
 
 export default function AdminPage() {
+  const { theme } = usePortalTheme();
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [admin, setAdmin] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -42,15 +45,12 @@ export default function AdminPage() {
         localStorage.removeItem(TOKEN_KEY);
         setToken('');
         setAdmin(null);
-        window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
+        dispatchAuthChanged();
         setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         return;
       }
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Không thể tải dữ liệu hệ thống.');
-      }
+      const data = await parseApiResponse(res);
 
       setSheetsData(data);
     } catch (err) {
@@ -77,11 +77,7 @@ export default function AdminPage() {
           headers: { Authorization: `Bearer ${savedToken}` },
         });
 
-        if (!res.ok) {
-          throw new Error('Token không hợp lệ');
-        }
-
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (isMounted) {
           setAdmin(data.admin || { email: 'admin' });
           setToken(savedToken);
@@ -92,6 +88,7 @@ export default function AdminPage() {
           localStorage.removeItem(TOKEN_KEY);
           setToken('');
           setAdmin(null);
+          dispatchAuthChanged();
         }
       } finally {
         if (isMounted) setAuthChecking(false);
@@ -107,10 +104,9 @@ export default function AdminPage() {
 
   // Handle Login Success
   const handleLoginSuccess = (newToken, adminInfo) => {
-    localStorage.setItem(TOKEN_KEY, newToken);
+    setAuthSession({ role: 'admin', token: newToken });
     setToken(newToken);
     setAdmin(adminInfo);
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
     fetchSheetsData(newToken);
   };
 
@@ -120,7 +116,7 @@ export default function AdminPage() {
     setToken('');
     setAdmin(null);
     setSheetsData(null);
-    window.dispatchEvent(new Event(ADMIN_AUTH_EVENT));
+    dispatchAuthChanged();
   };
 
   // Handle Manual Refresh
@@ -132,7 +128,7 @@ export default function AdminPage() {
 
   if (authChecking) {
     return (
-      <div className="admin-layout admin-loading-fullscreen">
+      <div className="admin-layout admin-loading-fullscreen" data-portal-theme={theme}>
         <div className="admin-spinner-circle admin-spinner-lg" />
         <p className="admin-loading-text">Đang xác thực phiên quản trị NORE MEDIA...</p>
       </div>

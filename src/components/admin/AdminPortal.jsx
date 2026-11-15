@@ -3,12 +3,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import CustomSelect from './CustomSelect.jsx';
 import DatePicker from './DatePicker.jsx';
+import PortalThemeToggle from '../auth/PortalThemeToggle.jsx';
+import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 import {
   checkProgressConsistency,
   hasFormUnsavedChanges,
   isProjectOverdue,
   computeMilestoneSync,
 } from '../../utils/progressLogic.js';
+import { parseApiResponse, sanitizeExternalUrl } from '../../utils/authUtils.js';
+
+function generateRandomPin() {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return String(100000 + (buf[0] % 900000));
+  }
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
 
 function formatTime(isoString) {
   if (!isoString) return '';
@@ -82,6 +94,7 @@ const DEFAULT_PROGRESS_MILESTONES = [
 ];
 
 export default function AdminPortal({ admin, data, loading, refreshing, onRefresh, onLogout, token }) {
+  const { theme, toggleTheme } = usePortalTheme();
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'projects' | 'form_submissions' | 'project_progress'
 
   // Search & Filters for Projects
@@ -109,7 +122,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   const [progressFormData, setProgressFormData] = useState({
     id: '',
     projectCode: '',
-    pin: '123456',
+    pin: '',
     projectName: '',
     clientBrand: '',
     service: 'TVC Quảng cáo',
@@ -579,6 +592,21 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     setModalOpen(true);
   };
 
+  const authorizedRequest = useCallback(async (url, options = {}) => {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (res.status === 401) {
+      onLogout?.();
+      throw new Error('Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+    return parseApiResponse(res);
+  }, [token, onLogout]);
+
   // Save Project (Add / Edit)
   const handleSaveProject = async (e) => {
     e.preventDefault();
@@ -596,19 +624,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
       const endpoint = isEdit ? `/api/admin/projects/${encodeURIComponent(formData.id)}` : '/api/admin/projects';
       const method = isEdit ? 'PUT' : 'POST';
 
-      const res = await fetch(endpoint, {
+      await authorizedRequest(endpoint, {
         method,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(formData),
       });
-
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData.error || 'Thao tác không thành công.');
-      }
 
       setModalOpen(false);
       showToast(isEdit ? 'Đã cập nhật thông tin dự án thành công!' : 'Đã thêm dự án mới thành công!');
@@ -626,17 +648,9 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     setDeleting(true);
 
     try {
-      const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectToDelete.id)}`, {
+      await authorizedRequest(`/api/admin/projects/${encodeURIComponent(projectToDelete.id)}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
-
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData.error || 'Không thể xóa dự án.');
-      }
 
       setDeleteConfirmOpen(false);
       setProjectToDelete(null);
@@ -666,7 +680,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     const initial = {
       id: nextCode,
       projectCode: nextCode,
-      pin: '123456',
+      pin: generateRandomPin(),
       projectName: '',
       clientBrand: '',
       service: serviceOptions[0] || 'TVC Quảng cáo',
@@ -693,7 +707,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     const initial = {
       id: item.projectCode,
       projectCode: item.projectCode,
-      pin: item.pin || '123456',
+      pin: item.pin || '',
       projectName: item.projectName,
       clientBrand: item.clientBrand === '—' ? '' : item.clientBrand,
       service: item.service === '—' ? '' : item.service,
@@ -787,19 +801,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
         : '/api/admin/progress';
       const method = isEdit ? 'PUT' : 'POST';
 
-      const res = await fetch(endpoint, {
+      await authorizedRequest(endpoint, {
         method,
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(progressFormData),
       });
-
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData.error || 'Thao tác không thành công.');
-      }
 
       setProgressModalOpen(false);
       showToast(isEdit ? 'Đã cập nhật tiến độ dự án!' : 'Đã thêm tiến độ dự án mới!');
@@ -816,17 +824,9 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     setDeletingProgress(true);
 
     try {
-      const res = await fetch(`/api/admin/progress/${encodeURIComponent(progressToDelete.projectCode)}`, {
+      await authorizedRequest(`/api/admin/progress/${encodeURIComponent(progressToDelete.projectCode)}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
-
-      const resData = await res.json();
-      if (!res.ok) {
-        throw new Error(resData.error || 'Không thể xóa tiến độ dự án.');
-      }
 
       setDeleteProgressConfirmOpen(false);
       setProgressToDelete(null);
@@ -840,7 +840,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   };
 
   return (
-    <div className="admin-layout">
+    <div className="admin-layout" data-portal-theme={theme}>
       {/* Toast Notification */}
       {toast && (
         <motion.div
@@ -964,6 +964,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
               <span>Trang chủ</span>
             </Link>
 
+            <PortalThemeToggle theme={theme} onToggle={toggleTheme} className="admin-theme-toggle-btn" />
+
             <div className="admin-user-group">
               <div className="admin-user-info" title={admin?.email || 'admin@noreagency.com'}>
                 <span className="admin-user-avatar">
@@ -1063,7 +1065,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
         {loading ? (
           <div className="admin-loader-center">
             <div className="admin-spinner-circle" />
-            <p style={{ color: 'var(--muted)', fontSize: '0.92rem', whiteSpace: 'nowrap' }}>
+            <p style={{ color: 'var(--portal-text-muted)', fontSize: '0.92rem', whiteSpace: 'nowrap' }}>
               Đang đồng bộ dữ liệu hệ thống...
             </p>
           </div>
@@ -1086,145 +1088,176 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </p>
                 </div>
 
-                {/* 4 KPI Cards */}
-                <div className="admin-kpi-grid">
-                  {dashboard.kpis.map((kpi, idx) => (
-                    <motion.div
-                      key={kpi.key || idx}
-                      className="admin-kpi-card"
-                      initial={{ opacity: 0, y: 15 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.05 }}
-                    >
-                      <div className="admin-kpi-top">
-                        <span className="admin-kpi-title">{kpi.title}</span>
-                        <div className="admin-kpi-icon">
-                          {kpi.key === 'projects' && (
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                            </svg>
-                          )}
-                          {kpi.key === 'pipeline' && (
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <line x1="12" y1="1" x2="12" y2="23" />
-                              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                            </svg>
-                          )}
-                          {kpi.key === 'completedRevenue' && (
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                              <polyline points="22 4 12 14.01 9 11.01" />
-                            </svg>
-                          )}
-                          {kpi.key === 'completionRate' && (
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <line x1="18" y1="20" x2="18" y2="10" />
-                              <line x1="12" y1="20" x2="12" y2="4" />
-                              <line x1="6" y1="20" x2="6" y2="14" />
-                            </svg>
-                          )}
-                        </div>
-                      </div>
-                      <div className="admin-kpi-value">{kpi.value}</div>
-                      {kpi.note && <p className="admin-kpi-note">{kpi.note}</p>}
-                    </motion.div>
-                  ))}
-                </div>
+                {/* Bento 2-Column Overview */}
+                <div className="admin-dashboard-bento">
+                  <div className="admin-bento-main">
+                    {/* 4 KPI Cards (2x2 Bento Grid) */}
+                    <div className="admin-kpi-grid">
+                      {dashboard.kpis.map((kpi, idx) => (
+                        <motion.div
+                          key={kpi.key || idx}
+                          className="admin-kpi-card"
+                          initial={{ opacity: 0, y: 15 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: idx * 0.05 }}
+                        >
+                          <div className="admin-kpi-top">
+                            <span className="admin-kpi-title">{kpi.title}</span>
+                            <div className="admin-kpi-icon">
+                              {kpi.key === 'projects' && (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                                </svg>
+                              )}
+                              {kpi.key === 'pipeline' && (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <line x1="12" y1="1" x2="12" y2="23" />
+                                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                                </svg>
+                              )}
+                              {kpi.key === 'completedRevenue' && (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                  <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                              )}
+                              {kpi.key === 'completionRate' && (
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <line x1="18" y1="20" x2="18" y2="10" />
+                                  <line x1="12" y1="20" x2="12" y2="4" />
+                                  <line x1="6" y1="20" x2="6" y2="14" />
+                                </svg>
+                              )}
+                            </div>
+                          </div>
+                          <div className="admin-kpi-value">{kpi.value}</div>
+                          {kpi.note && <p className="admin-kpi-note">{kpi.note}</p>}
+                        </motion.div>
+                      ))}
+                    </div>
 
-                {/* 2 Breakdown Panels */}
-                <div className="admin-breakdowns-grid">
-                  <div className="admin-glass-panel">
-                    <h3 className="admin-panel-title">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <polygon points="23 7 16 12 23 17 23 7" />
-                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                      </svg>
-                      <span>Doanh Thu Theo Thể Loại Sản Xuất</span>
-                    </h3>
+                    <div className="admin-glass-panel">
+                      <h3 className="admin-panel-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polygon points="23 7 16 12 23 17 23 7" />
+                          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                        </svg>
+                        <span>Doanh Thu Theo Thể Loại Sản Xuất</span>
+                      </h3>
 
-                    {dashboard.revenueByGenre.length === 0 ? (
-                      <div className="admin-empty-box">Chưa có dữ liệu thể loại sản xuất</div>
-                    ) : (
-                      <table className="admin-list-table">
-                        <thead>
-                          <tr>
-                            <th>Thể Loại Sản Xuất</th>
-                            <th style={{ textAlign: 'center' }}>Số Dự Án</th>
-                            <th style={{ textAlign: 'right' }}>Doanh Thu</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {dashboard.revenueByGenre.map((item, i) => {
-                            const revNum = parseCurrencyNumber(item.revenue);
-                            const percent = maxGenreRevenue > 0 ? Math.min(100, Math.round((revNum / maxGenreRevenue) * 100)) : 0;
-                            return (
-                              <tr key={i} className={item.isTotal ? 'total-row' : ''}>
-                                <td>
-                                  <div>{item.genre}</div>
-                                  {!item.isTotal && revNum > 0 && (
+                      {dashboard.revenueByGenre.length === 0 ? (
+                        <div className="admin-empty-box">Chưa có dữ liệu thể loại sản xuất</div>
+                      ) : (
+                        <table className="admin-list-table">
+                          <thead>
+                            <tr>
+                              <th>Thể Loại Sản Xuất</th>
+                              <th style={{ textAlign: 'center' }}>Số Dự Án</th>
+                              <th style={{ textAlign: 'right' }}>Doanh Thu</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {dashboard.revenueByGenre.map((item, i) => {
+                              const revNum = parseCurrencyNumber(item.revenue);
+                              const percent = maxGenreRevenue > 0 ? Math.min(100, Math.round((revNum / maxGenreRevenue) * 100)) : 0;
+                              return (
+                                <tr key={i} className={item.isTotal ? 'total-row' : ''}>
+                                  <td>
+                                    <div>{item.genre}</div>
+                                    {!item.isTotal && revNum > 0 && (
+                                      <div className="admin-progress-track">
+                                        <div className="admin-progress-bar-fill" style={{ width: `${percent}%` }} />
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
+                                  <td style={{ textAlign: 'right', fontWeight: item.isTotal ? 800 : 600 }}>
+                                    {item.revenue}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right Sticky Bento Rail */}
+                  <aside className="admin-bento-rail" aria-label="Phân bổ giai đoạn và điều hành nhanh">
+                    <div className="admin-glass-panel">
+                      <h3 className="admin-panel-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span>Phân Bổ Theo Giai Đoạn Dự Án</span>
+                      </h3>
+
+                      {dashboard.stageDistribution.length === 0 ? (
+                        <div className="admin-empty-box">Chưa có dữ liệu phân bổ giai đoạn</div>
+                      ) : (
+                        <table className="admin-list-table">
+                          <thead>
+                            <tr>
+                              <th>Giai Đoạn Thực Hiện</th>
+                              <th style={{ textAlign: 'center' }}>Số Dự Án</th>
+                              <th style={{ textAlign: 'right' }}>Tỷ Lệ (%)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {dashboard.stageDistribution.map((item, i) => {
+                              const pctValue = parseFloat((item.percentage || '').replace('%', '').replace(',', '.')) || 0;
+                              return (
+                                <tr key={i}>
+                                  <td>
+                                    <div>{item.stage}</div>
                                     <div className="admin-progress-track">
-                                      <div className="admin-progress-bar-fill" style={{ width: `${percent}%` }} />
+                                      <div
+                                        className="admin-progress-bar-fill"
+                                        style={{
+                                          width: `${Math.min(100, pctValue)}%`,
+                                          background: pctValue > 0 ? 'var(--portal-blue-gradient)' : 'var(--portal-border-subtle)',
+                                        }}
+                                      />
                                     </div>
-                                  )}
-                                </td>
-                                <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
-                                <td style={{ textAlign: 'right', fontWeight: item.isTotal ? 800 : 600 }}>
-                                  {item.revenue}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
+                                  </td>
+                                  <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
+                                  <td style={{ textAlign: 'right', fontWeight: 700 }}>{item.percentage}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
 
-                  <div className="admin-glass-panel">
-                    <h3 className="admin-panel-title">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
-                      <span>Phân Bổ Theo Giai Đoạn Dự Án</span>
-                    </h3>
-
-                    {dashboard.stageDistribution.length === 0 ? (
-                      <div className="admin-empty-box">Chưa có dữ liệu phân bổ giai đoạn</div>
-                    ) : (
-                      <table className="admin-list-table">
-                        <thead>
-                          <tr>
-                            <th>Giai Đoạn Thực Hiện</th>
-                            <th style={{ textAlign: 'center' }}>Số Dự Án</th>
-                            <th style={{ textAlign: 'right' }}>Tỷ Lệ (%)</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {dashboard.stageDistribution.map((item, i) => {
-                            const pctValue = parseFloat((item.percentage || '').replace('%', '').replace(',', '.')) || 0;
-                            return (
-                              <tr key={i}>
-                                <td>
-                                  <div>{item.stage}</div>
-                                  <div className="admin-progress-track">
-                                    <div
-                                      className="admin-progress-bar-fill"
-                                      style={{
-                                        width: `${Math.min(100, pctValue)}%`,
-                                        background: pctValue > 0 ? 'linear-gradient(90deg, #ffffff, rgba(255,255,255,0.7))' : 'rgba(255,255,255,0.15)',
-                                      }}
-                                    />
-                                  </div>
-                                </td>
-                                <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
-                                <td style={{ textAlign: 'right', fontWeight: 700 }}>{item.percentage}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
+                    <div className="admin-glass-panel admin-quick-nav-card">
+                      <h3 className="admin-panel-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                        </svg>
+                        <span>Điều Hành Nhanh Studio</span>
+                      </h3>
+                      <div className="admin-quick-nav-list">
+                        <button type="button" className="admin-quick-nav-btn" onClick={() => setActiveTab('projects')}>
+                          <span>Quản lý Dự án CRM</span>
+                          <span>{quickStats.totalP} dự án →</span>
+                        </button>
+                        <button type="button" className="admin-quick-nav-btn" onClick={() => setActiveTab('project_progress')}>
+                          <span>Cập nhật Tiến độ Sản xuất</span>
+                          <span>{quickStats.prodCount} đang chạy →</span>
+                        </button>
+                        <button type="button" className="admin-quick-nav-btn" onClick={() => setActiveTab('form_submissions')}>
+                          <span>Yêu cầu Tư vấn Website</span>
+                          <span>{quickStats.totalLeads} liên hệ →</span>
+                        </button>
+                      </div>
+                    </div>
+                  </aside>
                 </div>
               </motion.div>
             )}
@@ -1802,8 +1835,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                               <td>
                                 <div className="admin-cell-stack">
                                   <div className="admin-pin-chip">
-                                    <span style={{ color: '#a1a1aa', fontSize: '0.74rem' }}>PIN:</span>
-                                    <span style={{ fontWeight: 700, letterSpacing: isPinShown ? '0.08em' : '0.15em', color: '#fafafa' }}>
+                                    <span style={{ color: 'var(--portal-text-muted)', fontSize: '0.74rem' }}>PIN:</span>
+                                    <span style={{ fontWeight: 700, letterSpacing: isPinShown ? '0.08em' : '0.15em', color: 'var(--portal-text)' }}>
                                       {isPinShown ? item.pin : '••••••'}
                                     </span>
                                     <button
@@ -1867,8 +1900,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                                   </div>
                                   <div className="admin-progress-meter-wrap" style={{ marginTop: '0.4rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '0.2rem' }}>
-                                      <span style={{ color: '#a1a1aa' }}>Tiến độ:</span>
-                                      <span style={{ color: '#fafafa', fontWeight: 700 }}>{item.progress}%</span>
+                                      <span style={{ color: 'var(--portal-text-muted)' }}>Tiến độ:</span>
+                                      <span style={{ color: 'var(--portal-text)', fontWeight: 700 }}>{item.progress}%</span>
                                     </div>
                                     <div className="admin-progress-meter-track">
                                       <div
@@ -1883,43 +1916,49 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                               {/* Cột 4: Tài Liệu & Ghi Chú */}
                               <td>
                                 <div className="admin-cell-stack">
-                                  <div className="admin-links-cell">
-                                    {item.demoUrl ? (
-                                      <a
-                                        href={item.demoUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="admin-link-pill demo"
-                                        title={item.demoUrl}
-                                      >
-                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                                          <polyline points="15 3 21 3 21 9" />
-                                          <line x1="10" y1="14" x2="21" y2="3" />
-                                        </svg>
-                                        <span>Demo</span>
-                                      </a>
-                                    ) : null}
-                                    {item.finalUrl ? (
-                                      <a
-                                        href={item.finalUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="admin-link-pill final"
-                                        title={item.finalUrl}
-                                      >
-                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                          <polyline points="7 10 12 15 17 10" />
-                                          <line x1="12" y1="15" x2="12" y2="3" />
-                                        </svg>
-                                        <span>Final</span>
-                                      </a>
-                                    ) : null}
-                                    {!item.demoUrl && !item.finalUrl && (
-                                      <span className="admin-empty-link">Chưa cập nhật link</span>
-                                    )}
-                                  </div>
+                                  {(() => {
+                                    const safeDemoUrl = sanitizeExternalUrl(item.demoUrl);
+                                    const safeFinalUrl = sanitizeExternalUrl(item.finalUrl);
+                                    return (
+                                      <div className="admin-links-cell">
+                                        {safeDemoUrl ? (
+                                          <a
+                                            href={safeDemoUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="admin-link-pill demo"
+                                            title={safeDemoUrl}
+                                          >
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                              <polyline points="15 3 21 3 21 9" />
+                                              <line x1="10" y1="14" x2="21" y2="3" />
+                                            </svg>
+                                            <span>Demo</span>
+                                          </a>
+                                        ) : null}
+                                        {safeFinalUrl ? (
+                                          <a
+                                            href={safeFinalUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="admin-link-pill final"
+                                            title={safeFinalUrl}
+                                          >
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                              <polyline points="7 10 12 15 17 10" />
+                                              <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                            <span>Final</span>
+                                          </a>
+                                        ) : null}
+                                        {!safeDemoUrl && !safeFinalUrl && (
+                                          <span className="admin-empty-link">Chưa cập nhật link</span>
+                                        )}
+                                      </div>
+                                    );
+                                  })()}
 
                                   {item.notes ? (
                                     <div className="admin-progress-notes" title={item.notes}>
@@ -1927,7 +1966,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                                     </div>
                                   ) : null}
 
-                                  <div style={{ fontSize: '0.72rem', color: isItemOverdue ? '#f87171' : '#64748b', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  <div style={{ fontSize: '0.72rem', color: isItemOverdue ? 'var(--portal-amber)' : 'var(--portal-text-muted)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                     {item.startDate || item.dueDate ? (
                                       <span>{item.startDate || '—'} → {item.dueDate || '—'}</span>
                                     ) : (
@@ -1997,8 +2036,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                           <div className="admin-mobile-card-header">
                             <span className="admin-code-pill">{item.projectCode}</span>
                             <div className="admin-pin-chip">
-                              <span style={{ color: '#a1a1aa', fontSize: '0.74rem' }}>PIN:</span>
-                              <span style={{ fontWeight: 700, letterSpacing: isPinShown ? '0.08em' : '0.15em', color: '#fafafa' }}>
+                              <span style={{ color: 'var(--portal-text-muted)', fontSize: '0.74rem' }}>PIN:</span>
+                              <span style={{ fontWeight: 700, letterSpacing: isPinShown ? '0.08em' : '0.15em', color: 'var(--portal-text)' }}>
                                 {isPinShown ? item.pin : '••••••'}
                               </span>
                               <button
@@ -2042,8 +2081,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                           {/* Progress bar */}
                           <div className="admin-mobile-card-progress">
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', marginBottom: '0.3rem' }}>
-                              <span style={{ color: '#a1a1aa' }}>
-                                Tiến độ: <strong style={{ color: '#fafafa' }}>{item.progress}%</strong>
+                              <span style={{ color: 'var(--portal-text-muted)' }}>
+                                Tiến độ: <strong style={{ color: 'var(--portal-text)' }}>{item.progress}%</strong>
                               </span>
                               <span className="admin-milestone-chip">
                                 ✓ {(item.milestones || []).filter((m) => m.status === 'completed').length}/{(item.milestones || []).length} mốc
@@ -2064,20 +2103,24 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                           </div>
 
                           {/* Deliverable links */}
-                          {(item.demoUrl || item.finalUrl) && (
-                            <div className="admin-links-cell" style={{ marginTop: '0.5rem' }}>
-                              {item.demoUrl && (
-                                <a href={item.demoUrl} target="_blank" rel="noopener noreferrer" className="admin-link-pill demo">
-                                  Demo
-                                </a>
-                              )}
-                              {item.finalUrl && (
-                                <a href={item.finalUrl} target="_blank" rel="noopener noreferrer" className="admin-link-pill final">
-                                  Final Master
-                                </a>
-                              )}
-                            </div>
-                          )}
+                          {(() => {
+                            const safeDemoUrl = sanitizeExternalUrl(item.demoUrl);
+                            const safeFinalUrl = sanitizeExternalUrl(item.finalUrl);
+                            return (safeDemoUrl || safeFinalUrl) ? (
+                              <div className="admin-links-cell" style={{ marginTop: '0.5rem' }}>
+                                {safeDemoUrl && (
+                                  <a href={safeDemoUrl} target="_blank" rel="noopener noreferrer" className="admin-link-pill demo">
+                                    Demo
+                                  </a>
+                                )}
+                                {safeFinalUrl && (
+                                  <a href={safeFinalUrl} target="_blank" rel="noopener noreferrer" className="admin-link-pill final">
+                                    Final Master
+                                  </a>
+                                )}
+                              </div>
+                            ) : null;
+                          })()}
 
                           {/* Studio notes if any */}
                           {item.notes && (
@@ -2361,11 +2404,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
               </button>
             </div>
 
-            <div className="admin-modal-body" style={{ fontSize: '0.92rem', color: '#e2e8f0', lineHeight: 1.6 }}>
+            <div className="admin-modal-body" style={{ fontSize: '0.92rem', color: 'var(--portal-text-secondary)', lineHeight: 1.6 }}>
               <p>
                 Bạn có chắc chắn muốn xóa dự án <strong>#{projectToDelete.id} — {projectToDelete.name}</strong> không?
               </p>
-              <p style={{ color: '#fca5a5', fontSize: '0.82rem', margin: 0 }}>
+              <p style={{ color: 'var(--portal-danger)', fontSize: '0.82rem', margin: 0 }}>
                 ⚠️ Thao tác này sẽ xóa vĩnh viễn thông tin dự án khỏi hệ thống quản lý của NORE MEDIA.
               </p>
             </div>
@@ -2604,7 +2647,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                           type="button"
                           className="admin-pill-btn"
                           onClick={() => {
-                            const randPin = String(Math.floor(100000 + Math.random() * 900000));
+                            const randPin = generateRandomPin();
                             setProgressFormData({ ...progressFormData, pin: randPin });
                           }}
                           style={{ whiteSpace: 'nowrap' }}
@@ -2641,7 +2684,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                     <div className="admin-modal-field" style={{ gridColumn: '1 / -1' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                         <label style={{ margin: 0 }}>
-                          Tiến Độ Thực Tế: <strong style={{ color: '#fafafa' }}>{progressFormData.progress}%</strong>
+                          Tiến Độ Thực Tế: <strong style={{ color: 'var(--portal-text)' }}>{progressFormData.progress}%</strong>
                         </label>
                         <button
                           type="button"
@@ -2675,10 +2718,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                           value={progressFormData.progress}
                           onChange={(e) => setProgressFormData({ ...progressFormData, progress: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
                         />
-                        <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>%</span>
+                        <span style={{ color: 'var(--portal-text-muted)', fontSize: '0.85rem' }}>%</span>
                       </div>
                       <div className="admin-preset-pills-row">
-                        <span style={{ fontSize: '0.74rem', color: '#94a3b8', marginRight: '0.2rem' }}>Mức nhanh:</span>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--portal-text-muted)', marginRight: '0.2rem' }}>Mức nhanh:</span>
                         {[0, 25, 50, 75, 100].map((pct) => (
                           <button
                             key={pct}
@@ -2709,7 +2752,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                       <div className="admin-milestone-editor">
                         {(progressFormData.milestones || []).map((m, idx) => (
                           <div key={m.id || idx} className="admin-milestone-row">
-                            <span style={{ fontSize: '0.75rem', color: '#94a3b8', width: '18px', textAlign: 'center', flexShrink: 0 }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--portal-text-muted)', width: '18px', textAlign: 'center', flexShrink: 0 }}>
                               {idx + 1}.
                             </span>
                             <input
@@ -2869,7 +2912,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
             style={{ maxWidth: '440px' }}
           >
             <div className="admin-modal-header">
-              <h3 className="admin-modal-title" style={{ color: '#f87171' }}>
+              <h3 className="admin-modal-title" style={{ color: 'var(--portal-danger-strong)' }}>
                 Xác Nhận Xóa Tiến Độ
               </h3>
               <button
@@ -2883,10 +2926,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
             </div>
 
             <div className="admin-modal-body">
-              <p style={{ color: '#e2e8f0', lineHeight: 1.5 }}>
+              <p style={{ color: 'var(--portal-text-secondary)', lineHeight: 1.5 }}>
                 Bạn có chắc chắn muốn xóa tiến độ của dự án <strong>{progressToDelete.projectName}</strong> (Mã: <code>{progressToDelete.projectCode}</code>)?
               </p>
-              <p style={{ color: '#fca5a5', fontSize: '0.85rem', marginTop: '0.5rem' }}>
+              <p style={{ color: 'var(--portal-danger)', fontSize: '0.85rem', marginTop: '0.5rem' }}>
                 Khách hàng sẽ không thể đăng nhập tra cứu tiến độ với mã này nữa.
               </p>
             </div>

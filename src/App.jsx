@@ -2221,6 +2221,9 @@ export default function App() {
       document.title = "Admin Portal | NORE MEDIA";
       return;
     }
+    if (location.pathname === '/login' || location.pathname === '/tien-do') {
+      return;
+    }
     const titleKey = activePage === "not-found" ? "notFound" : activePage;
     document.title = t(`site.pageTitles.${titleKey}`, {
       defaultValue: "NORE MEDIA",
