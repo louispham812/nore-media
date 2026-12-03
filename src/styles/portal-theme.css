@@ -233,6 +233,52 @@
   flex-shrink: 0;
 }
 
+/* Shared VI/EN Language Toggle Pill */
+.portal-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 3px;
+  border-radius: var(--p-radius-pill);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-border);
+  cursor: pointer;
+  touch-action: manipulation;
+  flex-shrink: 0;
+  transition:
+    border-color var(--p-dur-fast) ease,
+    background-color var(--p-dur-fast) ease,
+    transform var(--p-dur-fast) ease;
+}
+
+.portal-lang-toggle:hover {
+  border-color: var(--p-border-strong);
+  background: var(--p-surface-3);
+  transform: translateY(-1px);
+}
+
+.portal-lang-toggle span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--p-radius-pill);
+  font-family: var(--p-font);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--p-text-secondary);
+  transition: background-color var(--p-dur-fast) ease, color var(--p-dur-fast) ease;
+}
+
+.portal-lang-toggle span.is-active {
+  background: var(--p-accent);
+  color: var(--p-cta-text);
+}
+
 @media (max-width: 560px) {
   .portal-brand-sep,
   .portal-brand-section {

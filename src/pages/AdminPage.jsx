@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import AdminLogin from '../components/admin/AdminLogin.jsx';
 import AdminPortal from '../components/admin/AdminPortal.jsx';
 import { ADMIN_TOKEN_KEY, dispatchAuthChanged, setAuthSession } from '../hooks/useAdminAuth.js';
@@ -10,6 +11,8 @@ import '../styles/admin.css';
 const TOKEN_KEY = ADMIN_TOKEN_KEY;
 
 export default function AdminPage() {
+  const { t, i18n } = useTranslation();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
   const { theme } = usePortalTheme();
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [admin, setAdmin] = useState(null);
@@ -20,8 +23,8 @@ export default function AdminPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    document.title = 'Admin Portal | NORE MEDIA';
-  }, []);
+    document.title = t('portal.admin.pageTitle');
+  }, [t, currentLang]);
 
   const fetchSheetsData = useCallback(async (authToken, isRefresh = false) => {
     if (!authToken) return;
@@ -43,19 +46,19 @@ export default function AdminPage() {
         setToken('');
         setAdmin(null);
         dispatchAuthChanged();
-        setError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        setError(t('portal.admin.sessionExpired'));
         return;
       }
 
-      const data = await parseApiResponse(res);
+      const data = await parseApiResponse(res, { lang: currentLang });
       setSheetsData(data);
     } catch (err) {
-      setError(err.message || 'Lỗi kết nối khi lấy dữ liệu hệ thống.');
+      setError(err.message || t('portal.admin.loadError'));
     } finally {
       setLoadingData(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [currentLang, t]);
 
   useEffect(() => {
     let isMounted = true;
@@ -71,7 +74,7 @@ export default function AdminPage() {
         const res = await fetch('/api/admin/me', {
           headers: { Authorization: `Bearer ${savedToken}` },
         });
-        const data = await parseApiResponse(res);
+        const data = await parseApiResponse(res, { lang: currentLang });
         if (isMounted) {
           setAdmin(data.admin || { email: 'admin' });
           setToken(savedToken);
@@ -121,7 +124,7 @@ export default function AdminPage() {
     return (
       <div className="adm-loading-screen" data-portal-theme={theme}>
         <div className="adm-spinner" />
-        <p>Đang xác thực phiên quản trị...</p>
+        <p>{t('portal.admin.checkingSession')}</p>
       </div>
     );
   }

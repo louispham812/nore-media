@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Official NORE MEDIA transparent crest (/logo.png) + uppercase Montserrat wordmark,
@@ -9,13 +10,16 @@ export default function BrandLogo({
   section = '',
   onDarkMedia = false,
   size = 'md',
-  title = 'Về trang chủ NORE MEDIA',
+  title,
 }) {
+  const { t } = useTranslation();
+  const resolvedTitle = title || t('auth.common.backHomeTitle');
+
   return (
     <Link
       to={to}
       className={`portal-brand is-${size}${onDarkMedia ? ' is-on-media' : ''}`}
-      title={title}
+      title={resolvedTitle}
     >
       <img
         src="/logo.png"

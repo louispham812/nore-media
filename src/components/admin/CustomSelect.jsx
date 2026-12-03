@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 const STATUS_COLORS = {
   'Đã thanh toán 100%': '#34d399',
@@ -27,13 +28,15 @@ export default function CustomSelect({
   value,
   onChange,
   options = [],
-  placeholder = 'Chọn một mục...',
+  placeholder,
   pill = false,
   direction = 'auto',
   className = '',
   disabled = false,
   allowCustom = false,
 }) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder || t('portal.select.placeholder');
   const [isOpen, setIsOpen] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(direction === 'up');
   const [alignRight, setAlignRight] = useState(false);
@@ -60,7 +63,7 @@ export default function CustomSelect({
   }, [options]);
 
   const selectedOption = normalizedOptions.find((opt) => opt.value === value);
-  const displayLabel = selectedOption ? selectedOption.label : (value || placeholder);
+  const displayLabel = selectedOption ? selectedOption.label : (value || resolvedPlaceholder);
   const currentColor = selectedOption ? selectedOption.color : (value ? getStatusColor(value) : null);
 
   const filteredOptions = useMemo(() => {
@@ -195,7 +198,7 @@ export default function CustomSelect({
                 ref={searchInputRef}
                 type="text"
                 className="adm-select-search-input"
-                placeholder="Tìm hoặc nhập mới..."
+                placeholder={t('portal.select.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -215,7 +218,7 @@ export default function CustomSelect({
                     setSearchQuery('');
                     searchInputRef.current?.focus();
                   }}
-                  title="Xóa tìm kiếm"
+                  title={t('portal.select.clearSearch')}
                 >
                   ×
                 </button>
@@ -231,14 +234,14 @@ export default function CustomSelect({
             >
               <span>+</span>
               <span>
-                Dùng giá trị mới: <strong>"{searchQuery.trim()}"</strong>
+                {t('portal.select.useNewValue')} <strong>"{searchQuery.trim()}"</strong>
               </span>
             </button>
           )}
 
           <div className="adm-select-options">
             {filteredOptions.length === 0 && (
-              <div className="adm-select-empty">Không có mục trùng khớp.</div>
+              <div className="adm-select-empty">{t('portal.select.empty')}</div>
             )}
 
             {filteredOptions.map((opt) => {

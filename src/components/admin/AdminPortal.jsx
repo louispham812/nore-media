@@ -1,8 +1,10 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import CustomSelect from './CustomSelect.jsx';
 import DatePicker from './DatePicker.jsx';
 import BrandLogo from '../auth/BrandLogo.jsx';
+import PortalLangToggle from '../auth/PortalLangToggle.jsx';
 import PortalThemeToggle from '../auth/PortalThemeToggle.jsx';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 import {
@@ -22,10 +24,10 @@ function generateRandomPin() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
-function formatTime(isoString) {
+function formatTime(isoString, locale = 'vi-VN') {
   if (!isoString) return '';
   try {
-    return new Date(isoString).toLocaleTimeString('vi-VN', {
+    return new Date(isoString).toLocaleTimeString(locale, {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -35,10 +37,10 @@ function formatTime(isoString) {
   }
 }
 
-function formatDateTime(isoString) {
+function formatDateTime(isoString, locale = 'vi-VN') {
   if (!isoString) return '';
   try {
-    return new Date(isoString).toLocaleString('vi-VN', {
+    return new Date(isoString).toLocaleString(locale, {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -48,6 +50,28 @@ function formatDateTime(isoString) {
   } catch {
     return isoString;
   }
+}
+
+function resolveStageKey(stage = '') {
+  const clean = String(stage || '').trim().toLowerCase();
+  if (!clean) return '';
+  if (clean.includes('hoàn thành')) return 'hoan-thanh';
+  if (clean.includes('chỉnh sửa') || clean.includes('feedback')) return 'feedback';
+  if (clean.includes('hậu kỳ')) return 'hau-ky';
+  if (clean.includes('sản xuất')) return 'san-xuat';
+  if (clean.includes('tiền kỳ')) return 'tien-ky';
+  if (clean.includes('đàm phán')) return 'dam-phan';
+  if (clean.includes('đề xuất') || clean.includes('pitching')) return 'de-xuat';
+  return '';
+}
+
+function resolvePaymentKey(payment = '') {
+  const clean = String(payment || '').trim().toLowerCase();
+  if (!clean) return '';
+  if (clean.includes('100%') || clean.includes('đã thanh toán')) return 'paid100';
+  if (clean.includes('50%') || clean.includes('cọc')) return 'deposit50';
+  if (clean.includes('chưa')) return 'unpaid';
+  return '';
 }
 
 function parseCurrencyNumber(str) {
@@ -96,6 +120,32 @@ const DEFAULT_PROGRESS_MILESTONES = [
 ];
 
 export default function AdminPortal({ admin, data, loading, refreshing, globalError, onRefresh, onLogout, token }) {
+  const { t, i18n } = useTranslation();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+  const locale = currentLang === 'en' ? 'en-US' : 'vi-VN';
+
+  const translateStage = useCallback((val) => {
+    const key = resolveStageKey(val);
+    return key ? t(`portal.stages.${key}`) : val;
+  }, [t]);
+
+  const translatePayment = useCallback((val) => {
+    const key = resolvePaymentKey(val);
+    return key ? t(`portal.payments.${key}`) : val;
+  }, [t]);
+
+  const buildDefaultMilestones = useCallback(() => {
+    const titles = t('portal.admin.defaultMilestones', { returnObjects: true });
+    if (Array.isArray(titles) && titles.length > 0) {
+      return titles.map((title, idx) => ({
+        id: `m-${idx + 1}`,
+        title,
+        status: idx === 0 ? 'completed' : idx === 1 ? 'in_progress' : 'pending',
+      }));
+    }
+    return [...DEFAULT_PROGRESS_MILESTONES];
+  }, [t]);
+
   const { theme, toggleTheme } = usePortalTheme();
   const [activeTab, setActiveTab] = useState('dashboard');
 
@@ -194,13 +244,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
   const handleCopyClientCredentials = async (item) => {
     const trackingUrl = `${window.location.origin}/tien-do?code=${encodeURIComponent(item.projectCode)}`;
-    const text = `NORE MEDIA — THÔNG TIN THEO DÕI TIẾN ĐỘ DỰ ÁN\n` +
-      `• Dự án: ${item.projectName}\n` +
-      `• Khách hàng / Brand: ${item.clientBrand || 'Quý khách'}\n` +
-      `• Đường dẫn tra cứu: ${trackingUrl}\n` +
-      `• Mã Dự Án: ${item.projectCode}\n` +
-      `• Mã PIN: ${item.pin}\n\n` +
-      `Quý khách truy cập liên kết trên (đã tự động điền Mã Dự Án), chỉ cần nhập Mã PIN để xem tiến độ mới nhất từ NORE MEDIA.`;
+    const text = `${t('portal.admin.credentialsClipHeader')}\n` +
+      `• ${t('portal.admin.credentialsClipProject')}: ${item.projectName}\n` +
+      `• ${t('portal.admin.credentialsClipBrand')}: ${item.clientBrand || t('portal.admin.credentialsClipBrandFallback')}\n` +
+      `• ${t('portal.admin.credentialsClipUrl')}: ${trackingUrl}\n` +
+      `• ${t('portal.admin.credentialsClipCode')}: ${item.projectCode}\n` +
+      `• ${t('portal.admin.credentialsClipPin')}: ${item.pin}\n\n` +
+      t('portal.admin.credentialsClipFooter');
 
     try {
       if (navigator?.clipboard?.writeText) {
@@ -217,9 +267,9 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       setTimeout(() => {
         setCopiedPinCode((prev) => (prev === item.projectCode ? null : prev));
       }, 2500);
-      showToast(`Đã sao chép thông tin đăng nhập (${item.projectCode}).`, 'success');
+      showToast(t('portal.admin.copySuccessToast', { code: item.projectCode }), 'success');
     } catch {
-      showToast('Không thể sao chép vào bộ nhớ tạm.', 'error');
+      showToast(t('portal.admin.copyErrorToast'), 'error');
     }
   };
 
@@ -231,17 +281,17 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   };
 
   const progressStageFilterOptions = useMemo(() => [
-    { value: 'all', label: `Tất cả giai đoạn (${projectProgress.length})` },
-    ...PROGRESS_STAGES.map((s) => ({ value: s, label: s })),
-  ], [projectProgress.length]);
+    { value: 'all', label: t('portal.admin.allStagesCount', { count: projectProgress.length }) },
+    ...PROGRESS_STAGES.map((s) => ({ value: s, label: translateStage(s) })),
+  ], [projectProgress.length, t, translateStage]);
 
   const projectQuickOptions = useMemo(() => [
-    { value: '', label: '-- Chọn dự án có sẵn để tự điền --' },
+    { value: '', label: t('portal.admin.quickPickDefaultOption') },
     ...projects.map((p) => ({
       value: p.id,
-      label: `#${p.id} - ${p.name} (${p.brand && p.brand !== '—' ? p.brand : 'Khách'})`,
+      label: `#${p.id} - ${p.name} (${p.brand && p.brand !== '—' ? p.brand : t('portal.admin.quickPickGuest')})`,
     })),
-  ], [projects]);
+  ], [projects, t]);
 
   const filteredProgress = useMemo(() => {
     return projectProgress.filter((p) => {
@@ -343,9 +393,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     return checkProgressConsistency(
       progressFormData.stage,
       progressFormData.progress,
-      progressFormData.milestones
+      progressFormData.milestones,
+      currentLang
     );
-  }, [progressModalOpen, progressFormData.stage, progressFormData.progress, progressFormData.milestones]);
+  }, [progressModalOpen, progressFormData.stage, progressFormData.progress, progressFormData.milestones, currentLang]);
 
   const isProjectDirty = useMemo(() => {
     if (!modalOpen || !initialFormData) return false;
@@ -372,22 +423,22 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   const handleRequestCloseProjectModal = useCallback(() => {
     if (formSaving) return;
     if (isProjectDirty) {
-      const confirmed = window.confirm('Bạn có thay đổi chưa lưu trong dự án. Đóng mà không lưu?');
+      const confirmed = window.confirm(t('portal.admin.unsavedProjectConfirm'));
       if (!confirmed) return;
     }
     setModalOpen(false);
     lastTriggerElementRef.current?.focus?.();
-  }, [formSaving, isProjectDirty]);
+  }, [formSaving, isProjectDirty, t]);
 
   const handleRequestCloseProgressModal = useCallback(() => {
     if (progressSaving) return;
     if (isProgressDirty) {
-      const confirmed = window.confirm('Bạn có thay đổi chưa lưu trong tiến độ dự án. Đóng mà không lưu?');
+      const confirmed = window.confirm(t('portal.admin.unsavedProgressConfirm'));
       if (!confirmed) return;
     }
     setProgressModalOpen(false);
     lastTriggerElementRef.current?.focus?.();
-  }, [progressSaving, isProgressDirty]);
+  }, [progressSaving, isProgressDirty, t]);
 
   const handleCloseProjectModalRef = useRef(handleRequestCloseProjectModal);
   handleCloseProjectModalRef.current = handleRequestCloseProjectModal;
@@ -484,10 +535,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     });
     if (res.status === 401) {
       onLogout?.();
-      throw new Error('Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+      throw new Error(t('portal.admin.sessionExpiredAction'));
     }
-    return parseApiResponse(res);
-  }, [token, onLogout]);
+    return parseApiResponse(res, { lang: currentLang });
+  }, [token, onLogout, currentLang, t]);
 
   const handleOpenAddModal = (e) => {
     lastTriggerElementRef.current = e?.currentTarget || document.activeElement;
@@ -540,7 +591,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     e.preventDefault();
     if (formSaving) return;
     if (!formData.name.trim()) {
-      setFormError('Vui lòng nhập Tên khách hàng / Dự án.');
+      setFormError(t('portal.admin.projectNameRequired'));
       return;
     }
 
@@ -556,10 +607,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       });
 
       setModalOpen(false);
-      showToast(isEdit ? 'Đã cập nhật thông tin dự án.' : 'Đã thêm dự án mới.');
+      showToast(isEdit ? t('portal.admin.projectUpdated') : t('portal.admin.projectAdded'));
       onRefresh();
     } catch (err) {
-      setFormError(err.message || 'Đã có lỗi xảy ra khi lưu dữ liệu.');
+      setFormError(err.message || t('portal.admin.saveError'));
     } finally {
       setFormSaving(false);
     }
@@ -574,10 +625,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       });
       setDeleteConfirmOpen(false);
       setProjectToDelete(null);
-      showToast('Đã xóa dự án.');
+      showToast(t('portal.admin.projectDeleted'));
       onRefresh();
     } catch (err) {
-      showToast(err.message || 'Lỗi khi xóa dự án.', 'error');
+      showToast(err.message || t('portal.admin.deleteProjectError'), 'error');
     } finally {
       setDeleting(false);
     }
@@ -607,7 +658,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       progress: 25,
       startDate: new Date().toLocaleDateString('vi-VN'),
       dueDate: '',
-      milestones: [...DEFAULT_PROGRESS_MILESTONES],
+      milestones: buildDefaultMilestones(),
       demoUrl: '',
       finalUrl: '',
       notes: '',
@@ -636,7 +687,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       dueDate: item.dueDate === '—' ? '' : item.dueDate,
       milestones: Array.isArray(item.milestones)
         ? JSON.parse(JSON.stringify(item.milestones))
-        : [...DEFAULT_PROGRESS_MILESTONES],
+        : buildDefaultMilestones(),
       demoUrl: item.demoUrl || '',
       finalUrl: item.finalUrl || '',
       notes: item.notes || '',
@@ -674,7 +725,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       progress: syncedProgress,
       stage: syncedStage,
     }));
-    showToast(`Đã đồng bộ: ${syncedProgress}% · ${syncedStage}`);
+    showToast(t('portal.admin.syncedToast', { progress: syncedProgress, stage: translateStage(syncedStage) }));
   };
 
   const handleModalAddMilestone = () => {
@@ -706,7 +757,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     e.preventDefault();
     if (progressSaving) return;
     if (!progressFormData.projectName.trim()) {
-      setProgressFormError('Vui lòng nhập Tên dự án.');
+      setProgressFormError(t('portal.admin.progressNameRequired'));
       return;
     }
 
@@ -725,10 +776,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       });
 
       setProgressModalOpen(false);
-      showToast(isEdit ? 'Đã cập nhật tiến độ dự án.' : 'Đã thêm tiến độ dự án mới.');
+      showToast(isEdit ? t('portal.admin.progressUpdated') : t('portal.admin.progressAdded'));
       onRefresh();
     } catch (err) {
-      setProgressFormError(err.message || 'Lỗi khi lưu dữ liệu tiến độ.');
+      setProgressFormError(err.message || t('portal.admin.saveProgressError'));
     } finally {
       setProgressSaving(false);
     }
@@ -743,10 +794,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       });
       setDeleteProgressConfirmOpen(false);
       setProgressToDelete(null);
-      showToast('Đã xóa tiến độ dự án.');
+      showToast(t('portal.admin.progressDeleted'));
       onRefresh();
     } catch (err) {
-      showToast(err.message || 'Lỗi khi xóa tiến độ dự án.', 'error');
+      showToast(err.message || t('portal.admin.deleteProgressError'), 'error');
     } finally {
       setDeletingProgress(false);
     }
@@ -755,7 +806,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   const navItems = [
     {
       id: 'dashboard',
-      label: 'Tổng quan',
+      label: t('portal.admin.tabs.dashboard'),
       icon: (
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <rect x="3" y="3" width="7" height="9" rx="1" />
@@ -767,7 +818,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     },
     {
       id: 'projects',
-      label: 'Dự án',
+      label: t('portal.admin.tabs.projects'),
       count: projects.length,
       icon: (
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -777,7 +828,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     },
     {
       id: 'form_submissions',
-      label: 'Liên hệ',
+      label: t('portal.admin.tabs.form_submissions'),
       count: formSubmissions.length,
       icon: (
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -788,7 +839,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
     },
     {
       id: 'project_progress',
-      label: 'Tiến độ',
+      label: t('portal.admin.tabs.project_progress'),
       count: projectProgress.length,
       icon: (
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -799,10 +850,19 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   ];
 
   const pageMeta = {
-    dashboard: { title: 'Tổng quan', sub: 'Số liệu đồng bộ từ Google Sheets' },
-    projects: { title: 'Khách hàng & Dự án', sub: `${filteredProjects.length} / ${projects.length} dự án` },
-    form_submissions: { title: 'Liên hệ từ website', sub: `${filteredSubmissions.length} / ${formSubmissions.length} yêu cầu` },
-    project_progress: { title: 'Tiến độ dự án', sub: `${filteredProgress.length} / ${projectProgress.length} dự án` },
+    dashboard: { title: t('portal.admin.pageMeta.dashboardTitle'), sub: t('portal.admin.pageMeta.dashboardSub') },
+    projects: {
+      title: t('portal.admin.pageMeta.projectsTitle'),
+      sub: t('portal.admin.pageMeta.projectsSub', { filtered: filteredProjects.length, total: projects.length }),
+    },
+    form_submissions: {
+      title: t('portal.admin.pageMeta.leadsTitle'),
+      sub: t('portal.admin.pageMeta.leadsSub', { filtered: filteredSubmissions.length, total: formSubmissions.length }),
+    },
+    project_progress: {
+      title: t('portal.admin.pageMeta.progressTitle'),
+      sub: t('portal.admin.pageMeta.progressSub', { filtered: filteredProgress.length, total: projectProgress.length }),
+    },
   }[activeTab];
 
   const selectTab = (tabId, el) => {
@@ -830,7 +890,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       <header className="adm-header">
         <div className="adm-header-top">
           <div className="adm-header-inner">
-            <BrandLogo to="/admin" section="Agency Admin" title="Không gian điều hành NORE MEDIA" />
+            <BrandLogo to="/admin" section={t('portal.admin.brandSection')} title={t('portal.admin.brandTitle')} />
 
             <div className="adm-header-actions">
               <button
@@ -838,7 +898,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 className="adm-btn"
                 onClick={onRefresh}
                 disabled={refreshing || loading}
-                title={data?.updatedAt ? `Đồng bộ lúc ${formatTime(data.updatedAt)}` : 'Làm mới dữ liệu'}
+                title={data?.updatedAt ? t('portal.admin.syncedAt', { time: formatTime(data.updatedAt, locale) }) : t('portal.admin.refreshData')}
               >
                 <svg
                   width="13"
@@ -853,12 +913,12 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
                 </svg>
                 <span className="adm-sync-label">
-                  {refreshing ? 'Đang tải...' : (data?.updatedAt ? formatTime(data.updatedAt) : 'Làm mới')}
+                  {refreshing ? t('portal.admin.loadingShort') : (data?.updatedAt ? formatTime(data.updatedAt, locale) : t('portal.admin.refresh'))}
                 </span>
               </button>
 
               <Link to="/" className="adm-btn adm-site-link">
-                <span>Trang chủ</span>
+                <span>{t('portal.admin.homepage')}</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                   <polyline points="15 3 21 3 21 9" />
@@ -866,6 +926,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 </svg>
               </Link>
 
+              <PortalLangToggle />
               <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
 
               <div className="adm-user-chip" title={admin?.email || 'admin@noreagency.com'}>
@@ -874,14 +935,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
               </div>
 
               <button type="button" className="adm-btn adm-logout-btn" onClick={onLogout}>
-                Đăng xuất
+                {t('portal.admin.logout')}
               </button>
             </div>
           </div>
         </div>
 
         <div className="adm-nav-bar">
-          <nav className="adm-tabs" role="tablist" aria-label="Điều hướng quản trị">
+          <nav className="adm-tabs" role="tablist" aria-label={t('portal.admin.navAria')}>
             {navItems.map((item, idx) => {
               const active = activeTab === item.id;
               return (
@@ -922,7 +983,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <line x1="12" y1="5" x2="12" y2="19" />
                     <line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
-                  <span>Thêm dự án</span>
+                  <span>{t('portal.admin.addProject')}</span>
                 </button>
               )}
 
@@ -932,7 +993,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <line x1="12" y1="5" x2="12" y2="19" />
                     <line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
-                  <span>Thêm tiến độ</span>
+                  <span>{t('portal.admin.addProgress')}</span>
                 </button>
               )}
             </div>
@@ -941,7 +1002,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             <div className="adm-error-banner" role="alert">
               <span>{globalError}</span>
               <button type="button" className="adm-btn adm-btn-sm" onClick={onRefresh}>
-                Thử lại
+                {t('portal.admin.retry')}
               </button>
             </div>
           )}
@@ -949,7 +1010,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
           {loading ? (
             <div className="adm-empty">
               <div className="adm-spinner" style={{ margin: '0 auto 0.75rem' }} />
-              <span>Đang đồng bộ dữ liệu...</span>
+              <span>{t('portal.admin.syncingData')}</span>
             </div>
           ) : (
             <>
@@ -959,34 +1020,39 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   <div className="adm-kpi-strip">
                     {dashboard.kpis.length === 0 ? (
                       <div className="adm-kpi-cell" style={{ gridColumn: '1 / -1' }}>
-                        <span className="adm-kpi-label">Chỉ số hệ thống</span>
+                        <span className="adm-kpi-label">{t('portal.admin.systemMetrics')}</span>
                         <span className="adm-kpi-value">—</span>
                       </div>
                     ) : (
-                      dashboard.kpis.map((kpi, idx) => (
-                        <div key={kpi.key || idx} className="adm-kpi-cell">
-                          <span className="adm-kpi-label">{kpi.title}</span>
-                          <div className="adm-kpi-value">{kpi.value}</div>
-                          {kpi.note && <p className="adm-kpi-note">{kpi.note}</p>}
-                        </div>
-                      ))
+                      dashboard.kpis.map((kpi, idx) => {
+                        const kpiLabel = currentLang === 'en' && kpi.key
+                          ? t(`portal.admin.kpi.${kpi.key}`, { defaultValue: kpi.title })
+                          : kpi.title;
+                        return (
+                          <div key={kpi.key || idx} className="adm-kpi-cell">
+                            <span className="adm-kpi-label">{kpiLabel}</span>
+                            <div className="adm-kpi-value">{kpi.value}</div>
+                            {kpi.note && <p className="adm-kpi-note">{kpi.note}</p>}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
 
                   <div className="adm-overview-grid">
                     <section className="adm-panel">
                       <div className="adm-panel-head">
-                        <h2 className="adm-panel-title">Doanh thu theo thể loại</h2>
+                        <h2 className="adm-panel-title">{t('portal.admin.revenueByGenre')}</h2>
                       </div>
                       {dashboard.revenueByGenre.length === 0 ? (
-                        <div className="adm-empty">Chưa có dữ liệu thể loại sản xuất</div>
+                        <div className="adm-empty">{t('portal.admin.noGenreData')}</div>
                       ) : (
                         <table className="adm-list-table">
                           <thead>
                             <tr>
-                              <th>Thể loại</th>
-                              <th style={{ textAlign: 'center' }}>Số dự án</th>
-                              <th style={{ textAlign: 'right' }}>Doanh thu</th>
+                              <th>{t('portal.admin.colGenre')}</th>
+                              <th style={{ textAlign: 'center' }}>{t('portal.admin.colProjects')}</th>
+                              <th style={{ textAlign: 'right' }}>{t('portal.admin.colRevenue')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -996,7 +1062,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                               return (
                                 <tr key={i} className={item.isTotal ? 'is-total' : ''}>
                                   <td>
-                                    <div>{item.genre}</div>
+                                    <div>{item.isTotal ? t('portal.admin.totalLabel') : item.genre}</div>
                                     {!item.isTotal && revNum > 0 && (
                                       <div className="adm-bar-track">
                                         <div className="adm-bar-fill" style={{ width: `${percent}%` }} />
@@ -1015,17 +1081,17 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                     <section className="adm-panel">
                       <div className="adm-panel-head">
-                        <h2 className="adm-panel-title">Phân bổ theo giai đoạn</h2>
+                        <h2 className="adm-panel-title">{t('portal.admin.stageDistribution')}</h2>
                       </div>
                       {dashboard.stageDistribution.length === 0 ? (
-                        <div className="adm-empty">Chưa có dữ liệu phân bổ giai đoạn</div>
+                        <div className="adm-empty">{t('portal.admin.noStageData')}</div>
                       ) : (
                         <table className="adm-list-table">
                           <thead>
                             <tr>
-                              <th>Giai đoạn</th>
-                              <th style={{ textAlign: 'center' }}>Số dự án</th>
-                              <th style={{ textAlign: 'right' }}>Tỷ lệ</th>
+                              <th>{t('portal.admin.colStage')}</th>
+                              <th style={{ textAlign: 'center' }}>{t('portal.admin.colProjects')}</th>
+                              <th style={{ textAlign: 'right' }}>{t('portal.admin.colShare')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1034,7 +1100,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                               return (
                                 <tr key={i}>
                                   <td>
-                                    <div>{item.stage}</div>
+                                    <div>{translateStage(item.stage)}</div>
                                     <div className="adm-bar-track">
                                       <div className="adm-bar-fill" style={{ width: `${Math.min(100, pctValue)}%` }} />
                                     </div>
@@ -1064,7 +1130,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       <input
                         type="text"
                         className="adm-search-input"
-                        placeholder="Tìm khách hàng, thương hiệu, dịch vụ..."
+                        placeholder={t('portal.admin.searchProjectsPlaceholder')}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                       />
@@ -1078,8 +1144,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                           value={selectedStage}
                           onChange={(val) => setSelectedStage(val)}
                           options={[
-                            { value: 'all', label: 'Tất cả giai đoạn' },
-                            ...stageOptions.map((stg) => ({ value: stg, label: stg })),
+                            { value: 'all', label: t('portal.admin.allStages') },
+                            ...stageOptions.map((stg) => ({ value: stg, label: translateStage(stg) })),
                           ]}
                         />
                       )}
@@ -1091,8 +1157,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                           value={selectedPayment}
                           onChange={(val) => setSelectedPayment(val)}
                           options={[
-                            { value: 'all', label: 'Tất cả thanh toán' },
-                            ...paymentOptions.map((pmt) => ({ value: pmt, label: pmt })),
+                            { value: 'all', label: t('portal.admin.allPayments') },
+                            ...paymentOptions.map((pmt) => ({ value: pmt, label: translatePayment(pmt) })),
                           ]}
                         />
                       )}
@@ -1107,7 +1173,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             setSelectedPayment('all');
                           }}
                         >
-                          Xóa bộ lọc
+                          {t('portal.admin.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -1118,16 +1184,16 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     className="adm-table-wrap"
                     tabIndex={0}
                     role="region"
-                    aria-label="Danh sách dự án và khách hàng"
+                    aria-label={t('portal.admin.projectsTableAria')}
                   >
                     <table className="adm-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '28%' }}>Dự án & Khách hàng</th>
-                          <th style={{ width: '22%' }}>Dịch vụ & Phụ trách</th>
-                          <th style={{ width: '20%' }}>Trạng thái</th>
-                          <th style={{ width: '15%' }}>Thời hạn</th>
-                          <th style={{ width: '15%', textAlign: 'right' }}>Giá trị</th>
+                          <th style={{ width: '28%' }}>{t('portal.admin.colProjectClient')}</th>
+                          <th style={{ width: '22%' }}>{t('portal.admin.colServiceAssignee')}</th>
+                          <th style={{ width: '20%' }}>{t('portal.admin.colStatus')}</th>
+                          <th style={{ width: '15%' }}>{t('portal.admin.colTimeline')}</th>
+                          <th style={{ width: '15%', textAlign: 'right' }}>{t('portal.admin.colValue')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1136,8 +1202,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             <td colSpan={5}>
                               <div className="adm-empty">
                                 {projects.length === 0
-                                  ? 'Chưa có dữ liệu dự án trong hệ thống.'
-                                  : 'Không tìm thấy dự án phù hợp.'}
+                                  ? t('portal.admin.noProjectsData')
+                                  : t('portal.admin.noMatchingProjects')}
                               </div>
                             </td>
                           </tr>
@@ -1156,7 +1222,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                       <span className="adm-name">{p.name}</span>
                                     </div>
                                     <div className="adm-sub">
-                                      <span>{p.brand || 'Khách cá nhân'}</span>
+                                      <span>{p.brand || t('portal.admin.individualClient')}</span>
                                     </div>
                                   </div>
                                 </td>
@@ -1164,7 +1230,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                 <td>
                                   <div className="adm-cell-stack">
                                     <span style={{ fontWeight: 500, color: 'var(--p-text)' }}>{p.service}</span>
-                                    <span className="adm-sub">{p.assignee || 'Chưa phân công'}</span>
+                                    <span className="adm-sub">{p.assignee || t('portal.admin.unassigned')}</span>
                                   </div>
                                 </td>
 
@@ -1172,11 +1238,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                   <div className="adm-badge-stack">
                                     <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>
                                       <span className="adm-badge-dot" />
-                                      {p.stage}
+                                      {translateStage(p.stage)}
                                     </span>
                                     <span className={`adm-badge ${paymentBadgeClass}`}>
                                       <span className="adm-badge-dot" />
-                                      {p.paymentStatus}
+                                      {translatePayment(p.paymentStatus)}
                                     </span>
                                   </div>
                                 </td>
@@ -1196,7 +1262,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                         type="button"
                                         className="adm-icon-btn"
                                         onClick={(e) => handleOpenEditModal(p, e)}
-                                        title="Chỉnh sửa dự án"
+                                        title={t('portal.admin.editProjectTitle')}
                                       >
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -1210,7 +1276,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                           setProjectToDelete(p);
                                           setDeleteConfirmOpen(true);
                                         }}
-                                        title="Xóa dự án"
+                                        title={t('portal.admin.deleteProjectTitle')}
                                       >
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                           <polyline points="3 6 5 6 21 6" />
@@ -1233,7 +1299,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     {filteredProjects.length === 0 ? (
                       <div className="adm-mcard">
                         <div className="adm-empty">
-                          {projects.length === 0 ? 'Chưa có dữ liệu dự án.' : 'Không tìm thấy kết quả phù hợp.'}
+                          {projects.length === 0 ? t('portal.admin.noProjectsDataShort') : t('portal.admin.noMatchingShort')}
                         </div>
                       </div>
                     ) : (
@@ -1247,13 +1313,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             <div className="adm-mcard-top">
                               <span className="adm-code">#{p.id}</span>
                               <div className="adm-links">
-                                <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>{p.stage}</span>
-                                <span className={`adm-badge ${paymentBadgeClass}`}>{p.paymentStatus}</span>
+                                <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>{translateStage(p.stage)}</span>
+                                <span className={`adm-badge ${paymentBadgeClass}`}>{translatePayment(p.paymentStatus)}</span>
                               </div>
                             </div>
                             <div className="adm-mcard-title">{p.name}</div>
                             <div className="adm-sub">
-                              <span>{p.brand || 'Khách cá nhân'}</span>
+                              <span>{p.brand || t('portal.admin.individualClient')}</span>
                               {p.service && <><span className="adm-dot-sep">·</span><span>{p.service}</span></>}
                               {p.assignee && <><span className="adm-dot-sep">·</span><span>{p.assignee}</span></>}
                             </div>
@@ -1263,7 +1329,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             <div className="adm-mcard-foot">
                               <span className="adm-amount">{p.value}</span>
                               <div className="adm-actions">
-                                <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditModal(p, e)} title="Sửa">
+                                <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditModal(p, e)} title={t('portal.admin.editShort')}>
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -1276,7 +1342,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                     setProjectToDelete(p);
                                     setDeleteConfirmOpen(true);
                                   }}
-                                  title="Xóa"
+                                  title={t('portal.admin.deleteShort')}
                                 >
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <polyline points="3 6 5 6 21 6" />
@@ -1305,7 +1371,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       <input
                         type="text"
                         className="adm-search-input"
-                        placeholder="Tìm theo tên, số điện thoại, email, nội dung..."
+                        placeholder={t('portal.admin.searchLeadsPlaceholder')}
                         value={formSearchQuery}
                         onChange={(e) => setFormSearchQuery(e.target.value)}
                       />
@@ -1313,7 +1379,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                     {formSearchQuery && (
                       <button type="button" className="adm-btn" onClick={() => setFormSearchQuery('')}>
-                        Xóa tìm kiếm
+                        {t('portal.admin.clearSearch')}
                       </button>
                     )}
                   </div>
@@ -1322,8 +1388,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <div className="adm-panel">
                       <div className="adm-empty">
                         {formSubmissions.length === 0
-                          ? 'Chưa có thông tin gửi form nào từ website.'
-                          : 'Không tìm thấy liên hệ phù hợp.'}
+                          ? t('portal.admin.noLeadsData')
+                          : t('portal.admin.noMatchingLeads')}
                       </div>
                     </div>
                   ) : (
@@ -1342,14 +1408,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                   <div className="adm-lead-source">{sub.source || 'Website'}</div>
                                 </div>
                               </div>
-                              <span className="adm-lead-time">{formatDateTime(sub.submittedAt)}</span>
+                              <span className="adm-lead-time">{formatDateTime(sub.submittedAt, locale)}</span>
                             </div>
 
                             <div className="adm-lead-contacts">
                               {sub.phone && (
                                 <>
                                   <a href={`tel:${cleanPhone}`} className="adm-contact-pill">
-                                    <span>Gọi {sub.phone}</span>
+                                    <span>{t('portal.admin.callPhone', { phone: sub.phone })}</span>
                                   </a>
                                   <a
                                     href={`https://zalo.me/${cleanPhone.replace('+', '')}`}
@@ -1389,7 +1455,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       <input
                         type="text"
                         className="adm-search-input"
-                        placeholder="Tìm mã dự án, tên dự án, khách hàng..."
+                        placeholder={t('portal.admin.searchProgressPlaceholder')}
                         value={progressSearchQuery}
                         onChange={(e) => setProgressSearchQuery(e.target.value)}
                       />
@@ -1402,7 +1468,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                         value={progressSelectedStage}
                         onChange={(val) => setProgressSelectedStage(val)}
                         options={progressStageFilterOptions}
-                        placeholder="Tất cả giai đoạn"
+                        placeholder={t('portal.admin.allStages')}
                       />
                       {(progressSearchQuery || progressSelectedStage !== 'all') && (
                         <button
@@ -1413,7 +1479,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             setProgressSelectedStage('all');
                           }}
                         >
-                          Xóa bộ lọc
+                          {t('portal.admin.clearFilters')}
                         </button>
                       )}
                     </div>
@@ -1424,16 +1490,16 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     className="adm-table-wrap"
                     tabIndex={0}
                     role="region"
-                    aria-label="Bảng theo dõi tiến độ dự án"
+                    aria-label={t('portal.admin.progressTableAria')}
                   >
                     <table className="adm-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '28%' }}>Dự án & Khách hàng</th>
-                          <th style={{ width: '20%' }}>Mã PIN & Truy cập</th>
-                          <th style={{ width: '22%' }}>Giai đoạn & Tiến độ</th>
-                          <th style={{ width: '20%' }}>Tài liệu & Ghi chú</th>
-                          <th style={{ width: '10%', textAlign: 'right' }}>Thao tác</th>
+                          <th style={{ width: '28%' }}>{t('portal.admin.colProjectClient')}</th>
+                          <th style={{ width: '20%' }}>{t('portal.admin.colPinAccess')}</th>
+                          <th style={{ width: '22%' }}>{t('portal.admin.colStageProgress')}</th>
+                          <th style={{ width: '20%' }}>{t('portal.admin.colDocsNotes')}</th>
+                          <th style={{ width: '10%', textAlign: 'right' }}>{t('portal.admin.colActions')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1442,8 +1508,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             <td colSpan={5}>
                               <div className="adm-empty">
                                 {projectProgress.length === 0
-                                  ? 'Chưa có dự án nào trong bảng Tiến Độ.'
-                                  : 'Không tìm thấy kết quả phù hợp.'}
+                                  ? t('portal.admin.noProgressData')
+                                  : t('portal.admin.noMatchingShort')}
                               </div>
                             </td>
                           </tr>
@@ -1466,7 +1532,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                       <span className="adm-name">{item.projectName}</span>
                                     </div>
                                     <div className="adm-sub">
-                                      <span>{item.clientBrand || 'Khách cá nhân'}</span>
+                                      <span>{item.clientBrand || t('portal.admin.individualClient')}</span>
                                       {item.service && <><span className="adm-dot-sep">·</span><span>{item.service}</span></>}
                                       {item.assignee && <><span className="adm-dot-sep">·</span><span>{item.assignee}</span></>}
                                     </div>
@@ -1484,7 +1550,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                         type="button"
                                         className="adm-pin-eye"
                                         onClick={() => togglePinVisibility(item.projectCode)}
-                                        title={isPinShown ? 'Ẩn mã PIN' : 'Hiện mã PIN'}
+                                        title={isPinShown ? t('portal.admin.hidePin') : t('portal.admin.showPin')}
                                       >
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                           {isPinShown ? (
@@ -1507,7 +1573,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                       className={`adm-copy-btn${copiedPinCode === item.projectCode ? ' is-copied' : ''}`}
                                       onClick={() => handleCopyClientCredentials(item)}
                                     >
-                                      <span>{copiedPinCode === item.projectCode ? 'Đã sao chép' : 'Sao chép link & PIN'}</span>
+                                      <span>{copiedPinCode === item.projectCode ? t('portal.admin.copied') : t('portal.admin.copyLinkPin')}</span>
                                     </button>
                                   </div>
                                 </td>
@@ -1517,15 +1583,15 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
                                       <span className={`adm-badge ${getStageBadgeClass(item.stage)}`}>
                                         <span className="adm-badge-dot" />
-                                        {item.stage}
+                                        {translateStage(item.stage)}
                                       </span>
                                       <span style={{ fontSize: '0.73rem', color: 'var(--p-text-3)', fontVariantNumeric: 'tabular-nums' }}>
-                                        {doneMs}/{totalMs} mốc
+                                        {t('portal.admin.milestonesCount', { done: doneMs, total: totalMs })}
                                       </span>
                                     </div>
                                     <div>
                                       <div className="adm-progress-row">
-                                        <span>Hoàn thành</span>
+                                        <span>{t('portal.admin.completedLabel')}</span>
                                         <strong style={{ color: 'var(--p-text)' }}>{pct}%</strong>
                                       </div>
                                       <div className="adm-bar-track">
@@ -1552,7 +1618,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                         </a>
                                       )}
                                       {!safeDemoUrl && !safeFinalUrl && (
-                                        <span style={{ fontSize: '0.74rem', color: 'var(--p-text-3)' }}>Chưa có link</span>
+                                        <span style={{ fontSize: '0.74rem', color: 'var(--p-text-3)' }}>{t('portal.admin.noLinks')}</span>
                                       )}
                                     </div>
 
@@ -1564,7 +1630,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                                     <div className="adm-sub">
                                       <span>{item.startDate || '—'} → {item.dueDate || '—'}</span>
-                                      {isItemOverdue && <span className="adm-overdue-text">Quá hạn</span>}
+                                      {isItemOverdue && <span className="adm-overdue-text">{t('portal.admin.overdue')}</span>}
                                     </div>
                                   </div>
                                 </td>
@@ -1575,7 +1641,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                       type="button"
                                       className="adm-icon-btn"
                                       onClick={(e) => handleOpenEditProgressModal(item, e)}
-                                      title="Chỉnh sửa tiến độ"
+                                      title={t('portal.admin.editProgressTitle')}
                                     >
                                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -1589,7 +1655,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                         setProgressToDelete(item);
                                         setDeleteProgressConfirmOpen(true);
                                       }}
-                                      title="Xóa tiến độ"
+                                      title={t('portal.admin.deleteProgressTitle')}
                                     >
                                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <polyline points="3 6 5 6 21 6" />
@@ -1612,8 +1678,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       <div className="adm-mcard">
                         <div className="adm-empty">
                           {projectProgress.length === 0
-                            ? 'Chưa có dự án nào trong bảng Tiến Độ.'
-                            : 'Không tìm thấy kết quả phù hợp.'}
+                            ? t('portal.admin.noProgressData')
+                            : t('portal.admin.noMatchingShort')}
                         </div>
                       </div>
                     ) : (
@@ -1637,6 +1703,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                   type="button"
                                   className="adm-pin-eye"
                                   onClick={() => togglePinVisibility(item.projectCode)}
+                                  title={isPinShown ? t('portal.admin.hidePin') : t('portal.admin.showPin')}
                                 >
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -1644,20 +1711,20 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                   </svg>
                                 </button>
                               </div>
-                              <span className={`adm-badge ${getStageBadgeClass(item.stage)}`}>{item.stage}</span>
+                              <span className={`adm-badge ${getStageBadgeClass(item.stage)}`}>{translateStage(item.stage)}</span>
                             </div>
 
                             <div className="adm-mcard-title">{item.projectName}</div>
 
                             <div className="adm-sub">
-                              <span>{item.clientBrand || 'Khách cá nhân'}</span>
+                              <span>{item.clientBrand || t('portal.admin.individualClient')}</span>
                               {item.service && <><span className="adm-dot-sep">·</span><span>{item.service}</span></>}
                               {item.assignee && <><span className="adm-dot-sep">·</span><span>{item.assignee}</span></>}
                             </div>
 
                             <div>
                               <div className="adm-progress-row">
-                                <span>{doneMs}/{totalMs} mốc</span>
+                                <span>{t('portal.admin.milestonesCount', { done: doneMs, total: totalMs })}</span>
                                 <strong style={{ color: 'var(--p-text)' }}>{pct}%</strong>
                               </div>
                               <div className="adm-bar-track">
@@ -1667,7 +1734,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                             <div className="adm-sub">
                               <span>{item.startDate || '—'} → {item.dueDate || '—'}</span>
-                              {isItemOverdue && <span className="adm-overdue-text">Quá hạn</span>}
+                              {isItemOverdue && <span className="adm-overdue-text">{t('portal.admin.overdue')}</span>}
                             </div>
 
                             {(safeDemoUrl || safeFinalUrl) && (
@@ -1691,10 +1758,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                 className={`adm-copy-btn${copiedPinCode === item.projectCode ? ' is-copied' : ''}`}
                                 onClick={() => handleCopyClientCredentials(item)}
                               >
-                                {copiedPinCode === item.projectCode ? 'Đã sao chép' : 'Sao chép link & PIN'}
+                                {copiedPinCode === item.projectCode ? t('portal.admin.copied') : t('portal.admin.copyLinkPin')}
                               </button>
                               <div className="adm-actions">
-                                <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditProgressModal(item, e)} title="Sửa">
+                                <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditProgressModal(item, e)} title={t('portal.admin.editShort')}>
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -1707,7 +1774,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                     setProgressToDelete(item);
                                     setDeleteProgressConfirmOpen(true);
                                   }}
-                                  title="Xóa"
+                                  title={t('portal.admin.deleteShort')}
                                 >
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <polyline points="3 6 5 6 21 6" />
@@ -1758,14 +1825,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
           <div ref={projectModalRef} className="adm-modal-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="adm-modal-header">
               <h3 id="project-modal-title" className="adm-modal-title">
-                {modalMode === 'edit' ? `Chỉnh sửa dự án #${formData.id}` : 'Thêm dự án mới'}
+                {modalMode === 'edit' ? t('portal.admin.projectModalEditTitle', { id: formData.id }) : t('portal.admin.projectModalAddTitle')}
               </h3>
               <button
                 type="button"
                 className="adm-modal-close"
                 onClick={handleRequestCloseProjectModal}
                 disabled={formSaving}
-                aria-label="Đóng"
+                aria-label={t('portal.admin.modalCloseAria')}
               >
                 ×
               </button>
@@ -1777,7 +1844,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                 <div className="adm-modal-grid">
                   <div className="adm-field">
-                    <label>Mã KH / Dự án</label>
+                    <label>{t('portal.admin.fieldClientId')}</label>
                     <input
                       type="text"
                       className="adm-input"
@@ -1787,11 +1854,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     />
                   </div>
                   <div className="adm-field">
-                    <label>Tên khách hàng *</label>
+                    <label>{t('portal.admin.fieldClientName')}</label>
                     <input
                       type="text"
                       className="adm-input"
-                      placeholder="VD: Nguyễn Văn A"
+                      placeholder={t('portal.admin.fieldClientNamePlaceholder')}
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       required
@@ -1801,45 +1868,45 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                 <div className="adm-modal-grid">
                   <div className="adm-field">
-                    <label>Thương hiệu</label>
+                    <label>{t('portal.admin.fieldBrand')}</label>
                     <input
                       type="text"
                       className="adm-input"
-                      placeholder="VD: ACTS, Nore..."
+                      placeholder={t('portal.admin.fieldBrandPlaceholder')}
                       value={formData.brand}
                       onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
                     />
                   </div>
                   <div className="adm-field">
-                    <label>Dịch vụ / Thể loại</label>
+                    <label>{t('portal.admin.fieldServiceType')}</label>
                     <CustomSelect
                       direction="auto"
                       value={formData.service}
                       onChange={(val) => setFormData({ ...formData, service: val })}
                       options={serviceOptions}
                       allowCustom
-                      placeholder="Chọn hoặc nhập thể loại"
+                      placeholder={t('portal.admin.fieldServiceTypePlaceholder')}
                     />
                   </div>
                 </div>
 
                 <div className="adm-modal-grid">
                   <div className="adm-field">
-                    <label>Người phụ trách</label>
+                    <label>{t('portal.admin.fieldAssignee')}</label>
                     <input
                       type="text"
                       className="adm-input"
-                      placeholder="VD: Vũ Thành"
+                      placeholder={t('portal.admin.fieldAssigneePlaceholder')}
                       value={formData.assignee}
                       onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
                     />
                   </div>
                   <div className="adm-field">
-                    <label>Giá trị hợp đồng</label>
+                    <label>{t('portal.admin.fieldContractValue')}</label>
                     <input
                       type="text"
                       className="adm-input"
-                      placeholder="VD: 15.000.000 ₫"
+                      placeholder={t('portal.admin.fieldContractValuePlaceholder')}
                       value={formData.value}
                       onChange={(e) => setFormData({ ...formData, value: e.target.value })}
                     />
@@ -1848,28 +1915,28 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                 <div className="adm-modal-grid">
                   <div className="adm-field">
-                    <label>Giai đoạn dự án</label>
+                    <label>{t('portal.admin.fieldProjectStage')}</label>
                     <CustomSelect
                       direction="up"
                       value={formData.stage}
                       onChange={(val) => setFormData({ ...formData, stage: val })}
-                      options={allStageOptions}
+                      options={allStageOptions.map((s) => ({ value: s, label: translateStage(s) }))}
                     />
                   </div>
                   <div className="adm-field">
-                    <label>Trạng thái thanh toán</label>
+                    <label>{t('portal.admin.fieldPaymentStatus')}</label>
                     <CustomSelect
                       direction="up"
                       value={formData.paymentStatus}
                       onChange={(val) => setFormData({ ...formData, paymentStatus: val })}
-                      options={allPaymentOptions}
+                      options={allPaymentOptions.map((p) => ({ value: p, label: translatePayment(p) }))}
                     />
                   </div>
                 </div>
 
                 <div className="adm-modal-grid">
                   <div className="adm-field">
-                    <label>Ngày bắt đầu</label>
+                    <label>{t('portal.admin.fieldStartDate')}</label>
                     <DatePicker
                       value={formData.startDate}
                       onChange={(val) => setFormData({ ...formData, startDate: val })}
@@ -1877,7 +1944,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     />
                   </div>
                   <div className="adm-field">
-                    <label>Hạn hoàn thành</label>
+                    <label>{t('portal.admin.fieldDueDate')}</label>
                     <DatePicker
                       value={formData.dueDate}
                       onChange={(val) => setFormData({ ...formData, dueDate: val })}
@@ -1889,10 +1956,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
               <div className="adm-modal-footer">
                 <button type="button" className="adm-btn" onClick={handleRequestCloseProjectModal} disabled={formSaving}>
-                  Hủy
+                  {t('portal.admin.cancel')}
                 </button>
                 <button type="submit" className="adm-btn adm-btn-primary" disabled={formSaving}>
-                  {formSaving ? 'Đang lưu...' : (modalMode === 'edit' ? 'Lưu thay đổi' : 'Thêm dự án')}
+                  {formSaving ? t('portal.admin.saving') : (modalMode === 'edit' ? t('portal.admin.saveChanges') : t('portal.admin.addProject'))}
                 </button>
               </div>
             </form>
@@ -1910,30 +1977,31 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
         >
           <div className="adm-modal-dialog" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
             <div className="adm-modal-header">
-              <h3 className="adm-modal-title">Xác nhận xóa dự án</h3>
+              <h3 className="adm-modal-title">{t('portal.admin.deleteProjectModalTitle')}</h3>
               <button
                 type="button"
                 className="adm-modal-close"
                 onClick={() => setDeleteConfirmOpen(false)}
                 disabled={deleting}
+                aria-label={t('portal.admin.modalCloseAria')}
               >
                 ×
               </button>
             </div>
             <div className="adm-modal-body" style={{ fontSize: '0.88rem', color: 'var(--p-text-2)' }}>
               <p style={{ margin: 0 }}>
-                Bạn có chắc muốn xóa dự án <strong style={{ color: 'var(--p-text)' }}>#{projectToDelete.id} — {projectToDelete.name}</strong>?
+                {t('portal.admin.deleteProjectConfirmPrefix')} <strong style={{ color: 'var(--p-text)' }}>#{projectToDelete.id} — {projectToDelete.name}</strong>?
               </p>
               <p style={{ margin: 0, color: 'var(--p-red)', fontSize: '0.8rem' }}>
-                Thao tác này sẽ xóa vĩnh viễn dữ liệu khỏi Google Sheets.
+                {t('portal.admin.deleteProjectWarning')}
               </p>
             </div>
             <div className="adm-modal-footer">
               <button type="button" className="adm-btn" onClick={() => setDeleteConfirmOpen(false)} disabled={deleting}>
-                Hủy
+                {t('portal.admin.cancel')}
               </button>
               <button type="button" className="adm-btn adm-btn-danger" onClick={handleDeleteConfirm} disabled={deleting}>
-                {deleting ? 'Đang xóa...' : 'Xác nhận xóa'}
+                {deleting ? t('portal.admin.deleting') : t('portal.admin.confirmDeleteBtn')}
               </button>
             </div>
           </div>
@@ -1958,15 +2026,15 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             <div className="adm-modal-header">
               <h3 id="progress-modal-title" className="adm-modal-title">
                 {progressModalMode === 'edit'
-                  ? `Chỉnh sửa tiến độ #${progressFormData.projectCode}`
-                  : 'Thêm tiến độ dự án mới'}
+                  ? t('portal.admin.progressModalEditTitle', { code: progressFormData.projectCode })
+                  : t('portal.admin.progressModalAddTitle')}
               </h3>
               <button
                 type="button"
                 className="adm-modal-close"
                 onClick={handleRequestCloseProgressModal}
                 disabled={progressSaving}
-                aria-label="Đóng"
+                aria-label={t('portal.admin.modalCloseAria')}
               >
                 ×
               </button>
@@ -1979,10 +2047,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 {progressConsistencyWarnings.length > 0 && (
                   <div className="adm-alert-warn">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-                      <strong>Cảnh báo nhất quán dữ liệu</strong>
+                      <strong>{t('portal.admin.consistencyWarningTitle')}</strong>
                       {(progressFormData.milestones || []).length > 0 && (
                         <button type="button" className="adm-btn adm-btn-sm" onClick={handleSyncMilestones}>
-                          Đồng bộ theo Milestones
+                          {t('portal.admin.syncMilestonesBtn')}
                         </button>
                       )}
                     </div>
@@ -1997,43 +2065,43 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 {progressModalMode === 'add' && projects.length > 0 && (
                   <div className="adm-form-section">
                     <div className="adm-field">
-                      <label>Điền nhanh từ danh sách Dự án</label>
+                      <label>{t('portal.admin.quickPickLabel')}</label>
                       <CustomSelect
                         value=""
                         onChange={(val) => handleQuickPickFromProjects(val)}
                         options={projectQuickOptions}
-                        placeholder="-- Chọn dự án có sẵn --"
+                        placeholder={t('portal.admin.quickPickPlaceholder')}
                       />
                     </div>
                   </div>
                 )}
 
                 <div className="adm-form-section">
-                  <div className="adm-form-section-title">1. Thông tin dự án & kế hoạch</div>
+                  <div className="adm-form-section-title">{t('portal.admin.section1Title')}</div>
                   <div className="adm-modal-grid">
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
-                      <label>Tên dự án *</label>
+                      <label>{t('portal.admin.fieldProjectName')}</label>
                       <input
                         type="text"
                         className="adm-input"
-                        placeholder="VD: TVC Summer Collection"
+                        placeholder={t('portal.admin.fieldProjectNamePlaceholder')}
                         value={progressFormData.projectName}
                         onChange={(e) => setProgressFormData({ ...progressFormData, projectName: e.target.value })}
                         required
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Khách hàng / Thương hiệu</label>
+                      <label>{t('portal.admin.fieldClientBrand')}</label>
                       <input
                         type="text"
                         className="adm-input"
-                        placeholder="VD: ACTS"
+                        placeholder={t('portal.admin.fieldClientBrandPlaceholder')}
                         value={progressFormData.clientBrand}
                         onChange={(e) => setProgressFormData({ ...progressFormData, clientBrand: e.target.value })}
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Dịch vụ</label>
+                      <label>{t('portal.admin.fieldService')}</label>
                       <CustomSelect
                         direction="up"
                         value={progressFormData.service}
@@ -2043,7 +2111,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Người phụ trách</label>
+                      <label>{t('portal.admin.fieldAssignee')}</label>
                       <input
                         type="text"
                         className="adm-input"
@@ -2052,7 +2120,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Ngày bắt đầu</label>
+                      <label>{t('portal.admin.fieldStartDate')}</label>
                       <DatePicker
                         value={progressFormData.startDate}
                         onChange={(val) => setProgressFormData({ ...progressFormData, startDate: val })}
@@ -2060,7 +2128,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Hạn hoàn thành</label>
+                      <label>{t('portal.admin.fieldDueDate')}</label>
                       <DatePicker
                         value={progressFormData.dueDate}
                         onChange={(val) => setProgressFormData({ ...progressFormData, dueDate: val })}
@@ -2071,10 +2139,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 </div>
 
                 <div className="adm-form-section">
-                  <div className="adm-form-section-title">2. Truy cập cổng khách hàng</div>
+                  <div className="adm-form-section-title">{t('portal.admin.section2Title')}</div>
                   <div className="adm-modal-grid">
                     <div className="adm-field">
-                      <label>Mã dự án *</label>
+                      <label>{t('portal.admin.fieldProjectCode')}</label>
                       <input
                         type="text"
                         className="adm-input"
@@ -2084,7 +2152,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Mã PIN (6 số) *</label>
+                      <label>{t('portal.admin.fieldPin6')}</label>
                       <div style={{ display: 'flex', gap: '0.4rem' }}>
                         <input
                           type="text"
@@ -2099,7 +2167,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                           className="adm-btn"
                           onClick={() => setProgressFormData({ ...progressFormData, pin: generateRandomPin() })}
                         >
-                          PIN mới
+                          {t('portal.admin.newPinBtn')}
                         </button>
                       </div>
                     </div>
@@ -2107,23 +2175,23 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 </div>
 
                 <div className="adm-form-section">
-                  <div className="adm-form-section-title">3. Giai đoạn, tiến độ & mốc công việc</div>
+                  <div className="adm-form-section-title">{t('portal.admin.section3Title')}</div>
                   <div className="adm-modal-grid">
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
-                      <label>Giai đoạn hiện tại</label>
+                      <label>{t('portal.admin.fieldCurrentStage')}</label>
                       <CustomSelect
                         direction="up"
                         value={progressFormData.stage}
                         onChange={(val) => setProgressFormData({ ...progressFormData, stage: val })}
-                        options={PROGRESS_STAGES}
+                        options={PROGRESS_STAGES.map((s) => ({ value: s, label: translateStage(s) }))}
                       />
                     </div>
 
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
-                        <label>Tiến độ: {progressFormData.progress}%</label>
+                        <label>{t('portal.admin.progressPercentLabel', { percent: progressFormData.progress })}</label>
                         <button type="button" className="adm-btn adm-btn-sm" onClick={handleSyncMilestones}>
-                          Đồng bộ theo Milestones
+                          {t('portal.admin.syncMilestonesBtn')}
                         </button>
                       </div>
                       <div className="adm-slider-row">
@@ -2162,13 +2230,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <label>Mốc công việc ({progressFormData.milestones?.length || 0})</label>
+                        <label>{t('portal.admin.milestonesEditorLabel', { count: progressFormData.milestones?.length || 0 })}</label>
                         <button
                           type="button"
                           className="adm-btn adm-btn-sm"
-                          onClick={() => setProgressFormData({ ...progressFormData, milestones: [...DEFAULT_PROGRESS_MILESTONES] })}
+                          onClick={() => setProgressFormData({ ...progressFormData, milestones: buildDefaultMilestones() })}
                         >
-                          Tạo 6 mốc chuẩn
+                          {t('portal.admin.createDefaultMilestonesBtn')}
                         </button>
                       </div>
 
@@ -2181,7 +2249,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             <input
                               type="text"
                               className="adm-ms-input"
-                              placeholder="Tên mốc công việc..."
+                              placeholder={t('portal.admin.milestonePlaceholder')}
                               value={m.title}
                               onChange={(e) => handleModalMilestoneChange(idx, 'title', e.target.value)}
                             />
@@ -2191,28 +2259,28 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                 className={`adm-ms-seg-btn pending${m.status === 'pending' ? ' is-active' : ''}`}
                                 onClick={() => handleModalMilestoneChange(idx, 'status', 'pending')}
                               >
-                                Chờ
+                                {t('portal.admin.msPending')}
                               </button>
                               <button
                                 type="button"
                                 className={`adm-ms-seg-btn in_progress${m.status === 'in_progress' ? ' is-active' : ''}`}
                                 onClick={() => handleModalMilestoneChange(idx, 'status', 'in_progress')}
                               >
-                                Làm
+                                {t('portal.admin.msInProgress')}
                               </button>
                               <button
                                 type="button"
                                 className={`adm-ms-seg-btn completed${m.status === 'completed' ? ' is-active' : ''}`}
                                 onClick={() => handleModalMilestoneChange(idx, 'status', 'completed')}
                               >
-                                Xong
+                                {t('portal.admin.msCompleted')}
                               </button>
                             </div>
                             <button
                               type="button"
                               className="adm-icon-btn is-danger"
                               onClick={() => handleModalRemoveMilestone(idx)}
-                              title="Xóa mốc"
+                              title={t('portal.admin.removeMilestoneTitle')}
                             >
                               ×
                             </button>
@@ -2220,7 +2288,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                         ))}
                         <div>
                           <button type="button" className="adm-btn adm-btn-sm" onClick={handleModalAddMilestone}>
-                            + Thêm mốc
+                            {t('portal.admin.addMilestoneBtn')}
                           </button>
                         </div>
                       </div>
@@ -2229,10 +2297,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 </div>
 
                 <div className="adm-form-section">
-                  <div className="adm-form-section-title">4. Tài liệu & ghi chú</div>
+                  <div className="adm-form-section-title">{t('portal.admin.section4Title')}</div>
                   <div className="adm-modal-grid">
                     <div className="adm-field">
-                      <label>Link Demo / Bản nháp</label>
+                      <label>{t('portal.admin.fieldDemoUrl')}</label>
                       <input
                         type="url"
                         className="adm-input"
@@ -2242,7 +2310,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       />
                     </div>
                     <div className="adm-field">
-                      <label>Link bàn giao Final</label>
+                      <label>{t('portal.admin.fieldFinalUrl')}</label>
                       <input
                         type="url"
                         className="adm-input"
@@ -2252,11 +2320,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       />
                     </div>
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
-                      <label>Ghi chú cho khách hàng</label>
+                      <label>{t('portal.admin.fieldNotes')}</label>
                       <textarea
                         className="adm-input"
                         rows={2}
-                        placeholder="Ghi chú tiến độ..."
+                        placeholder={t('portal.admin.fieldNotesPlaceholder')}
                         value={progressFormData.notes}
                         onChange={(e) => setProgressFormData({ ...progressFormData, notes: e.target.value })}
                         style={{ resize: 'vertical' }}
@@ -2268,10 +2336,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
               <div className="adm-modal-footer">
                 <button type="button" className="adm-btn" onClick={handleRequestCloseProgressModal} disabled={progressSaving}>
-                  Hủy
+                  {t('portal.admin.cancel')}
                 </button>
                 <button type="submit" className="adm-btn adm-btn-primary" disabled={progressSaving}>
-                  {progressSaving ? 'Đang lưu...' : (progressModalMode === 'edit' ? 'Lưu thay đổi' : 'Thêm tiến độ')}
+                  {progressSaving ? t('portal.admin.saving') : (progressModalMode === 'edit' ? t('portal.admin.saveChanges') : t('portal.admin.addProgress'))}
                 </button>
               </div>
             </form>
@@ -2289,30 +2357,31 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
         >
           <div className="adm-modal-dialog" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
             <div className="adm-modal-header">
-              <h3 className="adm-modal-title">Xác nhận xóa tiến độ</h3>
+              <h3 className="adm-modal-title">{t('portal.admin.deleteProgressModalTitle')}</h3>
               <button
                 type="button"
                 className="adm-modal-close"
                 onClick={() => setDeleteProgressConfirmOpen(false)}
                 disabled={deletingProgress}
+                aria-label={t('portal.admin.modalCloseAria')}
               >
                 ×
               </button>
             </div>
             <div className="adm-modal-body" style={{ fontSize: '0.88rem', color: 'var(--p-text-2)' }}>
               <p style={{ margin: 0 }}>
-                Bạn có chắc muốn xóa tiến độ của <strong style={{ color: 'var(--p-text)' }}>{progressToDelete.projectName}</strong> (<code>{progressToDelete.projectCode}</code>)?
+                {t('portal.admin.deleteProgressConfirmPrefix')} <strong style={{ color: 'var(--p-text)' }}>{progressToDelete.projectName}</strong> (<code>{progressToDelete.projectCode}</code>)?
               </p>
               <p style={{ margin: 0, color: 'var(--p-red)', fontSize: '0.8rem' }}>
-                Khách hàng sẽ không thể dùng mã này để tra cứu tiến độ nữa.
+                {t('portal.admin.deleteProgressWarning')}
               </p>
             </div>
             <div className="adm-modal-footer">
               <button type="button" className="adm-btn" onClick={() => setDeleteProgressConfirmOpen(false)} disabled={deletingProgress}>
-                Hủy
+                {t('portal.admin.cancel')}
               </button>
               <button type="button" className="adm-btn adm-btn-danger" onClick={handleDeleteProgressConfirm} disabled={deletingProgress}>
-                {deletingProgress ? 'Đang xóa...' : 'Xác nhận xóa'}
+                {deletingProgress ? t('portal.admin.deleting') : t('portal.admin.confirmDeleteBtn')}
               </button>
             </div>
           </div>

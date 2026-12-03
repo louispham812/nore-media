@@ -10,6 +10,7 @@ import {
 } from '../hooks/useAdminAuth.js';
 import { usePortalTheme } from '../hooks/usePortalTheme.js';
 import BrandLogo from '../components/auth/BrandLogo.jsx';
+import PortalLangToggle from '../components/auth/PortalLangToggle.jsx';
 import PortalThemeToggle from '../components/auth/PortalThemeToggle.jsx';
 import AuthLoginForm, { AuthPortalShell } from '../components/auth/AuthLoginForm.jsx';
 import { parseApiResponse, sanitizeExternalUrl } from '../utils/authUtils.js';
@@ -28,21 +29,21 @@ import '../styles/client-progress.css';
 const DOSSIER_COVER_IMAGE =
   'https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Product/01_BaoBi_BanhTrungThu_LeMeridien/01_LeMeridien_Mooncake_ArchesWaterReflection_large.webp';
 
-function formatTime(dateObj) {
+function formatTime(dateObj, locale = 'vi-VN') {
   if (!dateObj) return '';
   try {
-    return dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return dateObj.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   } catch {
     return '';
   }
 }
 
-function formatDateTime(isoString) {
+function formatDateTime(isoString, locale = 'vi-VN') {
   if (!isoString) return '';
   try {
     const d = new Date(isoString);
     if (isNaN(d.getTime())) return '';
-    return d.toLocaleString('vi-VN', {
+    return d.toLocaleString(locale, {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -54,9 +55,28 @@ function formatDateTime(isoString) {
   }
 }
 
+function resolveStageKey(stage = '') {
+  const clean = String(stage || '').trim().toLowerCase();
+  if (!clean) return '';
+  if (clean.includes('hoàn thành')) return 'hoan-thanh';
+  if (clean.includes('chỉnh sửa') || clean.includes('feedback')) return 'feedback';
+  if (clean.includes('hậu kỳ')) return 'hau-ky';
+  if (clean.includes('sản xuất')) return 'san-xuat';
+  if (clean.includes('tiền kỳ')) return 'tien-ky';
+  if (clean.includes('đàm phán')) return 'dam-phan';
+  if (clean.includes('đề xuất') || clean.includes('pitching')) return 'de-xuat';
+  return '';
+}
+
 export default function ClientProgressPage() {
   const { t, i18n } = useTranslation();
   const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+  const locale = currentLang === 'en' ? 'en-US' : 'vi-VN';
+
+  const translateStage = useCallback((stage) => {
+    const key = resolveStageKey(stage);
+    return key ? t(`portal.stages.${key}`) : stage;
+  }, [t]);
 
   const navigate = useNavigate();
   const { logout, isAdmin } = useAuth();
@@ -155,13 +175,13 @@ export default function ClientProgressPage() {
         return;
       }
 
-      const data = await parseApiResponse(res);
+      const data = await parseApiResponse(res, { lang: currentLang });
       setProject(data.progress);
       setLastFetchedAt(new Date());
       setError('');
       setRefreshError('');
     } catch (err) {
-      const msg = err.message || 'Lỗi kết nối khi tải tiến độ.';
+      const msg = err.message || t('portal.progress.fetchError');
       if (isRefresh) {
         setRefreshError(msg);
       } else {
@@ -171,7 +191,7 @@ export default function ClientProgressPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [logout]);
+  }, [logout, currentLang, t]);
 
   useEffect(() => {
     if (authToken) {
@@ -275,8 +295,8 @@ export default function ClientProgressPage() {
   );
   const nextMilestone = useMemo(() => getNextMilestone(project?.milestones), [project?.milestones]);
   const studioUpdatedTimeFormatted = useMemo(
-    () => (project?.updatedAt ? formatDateTime(project.updatedAt) : ''),
-    [project?.updatedAt]
+    () => (project?.updatedAt ? formatDateTime(project.updatedAt, locale) : ''),
+    [project?.updatedAt, locale]
   );
   const safeDemoUrl = useMemo(() => sanitizeExternalUrl(project?.demoUrl), [project?.demoUrl]);
   const safeFinalUrl = useMemo(() => sanitizeExternalUrl(project?.finalUrl), [project?.finalUrl]);
@@ -416,7 +436,7 @@ export default function ClientProgressPage() {
         <div className="cp-state-center">
           <div className="cp-spinner" />
           <p style={{ color: 'var(--p-text-2)', fontSize: '0.9rem', margin: 0 }}>
-            Đang tải dữ liệu tiến độ dự án...
+            {t('portal.progress.loadingText')}
           </p>
         </div>
       </div>
@@ -428,14 +448,14 @@ export default function ClientProgressPage() {
       <div className="cp-root" data-portal-theme={theme}>
         <div className="cp-state-center">
           <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>
-            Không thể đọc dữ liệu tiến độ
+            {t('portal.progress.errorTitle')}
           </h2>
           <p style={{ color: 'var(--p-text-2)', maxWidth: '400px', margin: 0, fontSize: '0.88rem' }}>
-            {error || 'Chưa tìm thấy dự án được liên kết với tài khoản này.'}
+            {error || t('portal.progress.errorFallback')}
           </p>
           <div className="cp-state-actions">
             <button type="button" className="cp-btn" onClick={() => fetchProgress(false)}>
-              Thử lại
+              {t('portal.progress.retry')}
             </button>
             {isAdmin && (
               <button
@@ -448,11 +468,11 @@ export default function ClientProgressPage() {
                   navigate('/tien-do', { replace: true });
                 }}
               >
-                Chọn mã khác
+                {t('portal.progress.chooseAnotherCode')}
               </button>
             )}
             <button type="button" className="cp-btn cp-btn-logout" onClick={handleLogout}>
-              Đăng xuất
+              {t('portal.progress.logout')}
             </button>
           </div>
         </div>
@@ -470,20 +490,21 @@ export default function ClientProgressPage() {
     <div className="cp-root" data-portal-theme={theme}>
       <header className="cp-topbar">
         <div className="cp-topbar-inner">
-          <BrandLogo to="/" section="Hồ Sơ Tiến Độ" title="Quay lại trang chủ NORE MEDIA" />
+          <BrandLogo to="/" section={t('portal.progress.brandSection')} title={t('auth.common.backHomeTitle')} />
 
           <div className="cp-topbar-actions">
             {lastFetchedAt && (
-              <span className="cp-sync-time" title="Thời điểm đồng bộ gần nhất">
-                {formatTime(lastFetchedAt)}
+              <span className="cp-sync-time" title={t('portal.progress.syncTimeTitle')}>
+                {formatTime(lastFetchedAt, locale)}
               </span>
             )}
 
+            <PortalLangToggle />
             <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
 
             {isAdmin && (
               <Link to="/admin" className="cp-btn">
-                Quản trị
+                {t('portal.progress.adminBtn')}
               </Link>
             )}
 
@@ -492,7 +513,7 @@ export default function ClientProgressPage() {
               className="cp-btn"
               onClick={() => fetchProgress(true)}
               disabled={refreshing}
-              title="Làm mới dữ liệu từ NORE MEDIA"
+              title={t('portal.progress.refreshTitle')}
             >
               <svg
                 width="14"
@@ -507,7 +528,7 @@ export default function ClientProgressPage() {
                 <path d="M23 4v6h-6" />
                 <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
               </svg>
-              <span>{refreshing ? 'Đang cập nhật...' : 'Làm mới'}</span>
+              <span>{refreshing ? t('portal.progress.refreshing') : t('portal.progress.refresh')}</span>
             </button>
 
             <button
@@ -515,7 +536,7 @@ export default function ClientProgressPage() {
               className="cp-btn cp-btn-logout"
               onClick={handleLogout}
             >
-              Đăng xuất
+              {t('portal.progress.logout')}
             </button>
           </div>
         </div>
@@ -530,10 +551,10 @@ export default function ClientProgressPage() {
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
-              <span>Không thể làm mới ({refreshError}). Đang hiển thị dữ liệu gần nhất.</span>
+              <span>{t('portal.progress.refreshBanner', { error: refreshError })}</span>
             </div>
             <button type="button" className="cp-banner-btn" onClick={() => fetchProgress(true)}>
-              Thử lại
+              {t('portal.progress.retry')}
             </button>
           </div>
         )}
@@ -547,7 +568,7 @@ export default function ClientProgressPage() {
                 <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
               <span>
-                Dự án đã qua hạn bàn giao dự kiến ({project.dueDate}). Đội ngũ NORE MEDIA đang ưu tiên hoàn thiện nghiệm thu sớm nhất.
+                {t('portal.progress.overdueBanner', { dueDate: project.dueDate })}
               </span>
             </div>
           </div>
@@ -564,10 +585,10 @@ export default function ClientProgressPage() {
                     type="button"
                     className="cp-code-btn"
                     onClick={handleCopyCode}
-                    title="Sao chép mã dự án"
+                    title={t('portal.progress.copyCodeTitle')}
                   >
                     <span>{project.projectCode}</span>
-                    {copied && <span className="cp-copied">Đã chép</span>}
+                    {copied && <span className="cp-copied">{t('portal.progress.copied')}</span>}
                   </button>
 
                   <span
@@ -578,10 +599,12 @@ export default function ClientProgressPage() {
                     <span className="cp-dot" aria-hidden="true" />
                     <span>
                       {isCompleted
-                        ? 'Đã hoàn tất'
+                        ? t('portal.progress.statusCompleted')
                         : isOverdue
-                          ? `${project.stage || 'Đang xử lý'} · Quá hạn`
-                          : (project.stage || 'Đang cập nhật')}
+                          ? t('portal.progress.statusOverdue', {
+                              stage: project.stage ? translateStage(project.stage) : t('portal.progress.statusProcessing'),
+                            })
+                          : (project.stage ? translateStage(project.stage) : t('portal.progress.statusUpdating'))}
                     </span>
                   </span>
                 </div>
@@ -591,11 +614,11 @@ export default function ClientProgressPage() {
 
               <div className="cp-percent-block">
                 <span className="cp-percent-num">{progressPercent}%</span>
-                <span className="cp-percent-label">Tiến độ tổng thể</span>
+                <span className="cp-percent-label">{t('portal.progress.overallProgress')}</span>
               </div>
             </div>
 
-            <div className="cp-bar-track" aria-label={`Tiến độ ${progressPercent}%`}>
+            <div className="cp-bar-track" aria-label={t('portal.progress.progressBarAria', { percent: progressPercent })}>
               <div
                 className={`cp-bar-fill${isCompleted ? ' is-completed' : ''}`}
                 style={{ width: `${progressPercent}%` }}
@@ -604,21 +627,21 @@ export default function ClientProgressPage() {
 
             <div className="cp-meta-grid">
               <div className="cp-meta-cell">
-                <span className="cp-meta-label">Khách hàng</span>
+                <span className="cp-meta-label">{t('portal.progress.metaClientLabel')}</span>
                 <span className="cp-meta-value">
-                  {project.clientBrand && project.clientBrand !== '—' ? project.clientBrand : 'Khách cá nhân'}
+                  {project.clientBrand && project.clientBrand !== '—' ? project.clientBrand : t('portal.progress.metaClientFallback')}
                 </span>
               </div>
               <div className="cp-meta-cell">
-                <span className="cp-meta-label">Dịch vụ</span>
-                <span className="cp-meta-value">{project.service || 'Sản xuất hình ảnh / video'}</span>
+                <span className="cp-meta-label">{t('portal.progress.metaServiceLabel')}</span>
+                <span className="cp-meta-value">{project.service || t('portal.progress.metaServiceFallback')}</span>
               </div>
               <div className="cp-meta-cell">
-                <span className="cp-meta-label">Phụ trách</span>
+                <span className="cp-meta-label">{t('portal.progress.metaAssigneeLabel')}</span>
                 <span className="cp-meta-value">{project.assignee || 'NORE MEDIA'}</span>
               </div>
               <div className="cp-meta-cell">
-                <span className="cp-meta-label">Thời gian</span>
+                <span className="cp-meta-label">{t('portal.progress.metaTimelineLabel')}</span>
                 <span className={`cp-meta-value${isOverdue ? ' is-overdue' : ''}`}>
                   {project.startDate || '—'} → {project.dueDate || '—'}
                 </span>
@@ -628,15 +651,15 @@ export default function ClientProgressPage() {
             <div className="cp-next-line">
               <span>
                 {isCompleted ? (
-                  <>Trạng thái: <strong>Đã hoàn thành toàn bộ các mốc bàn giao</strong></>
+                  <>{t('portal.progress.nextAllDoneLabel')} <strong>{t('portal.progress.nextAllDoneValue')}</strong></>
                 ) : nextMilestone ? (
-                  <>Mốc tiếp theo: <strong>{nextMilestone.title}</strong></>
+                  <>{t('portal.progress.nextMilestoneLabel')} <strong>{nextMilestone.title}</strong></>
                 ) : (
-                  'Đang đồng bộ kế hoạch mốc công việc từ NORE MEDIA.'
+                  t('portal.progress.nextSyncing')
                 )}
               </span>
               {studioUpdatedTimeFormatted && (
-                <span>Cập nhật: {studioUpdatedTimeFormatted}</span>
+                <span>{t('portal.progress.updatedAt', { time: studioUpdatedTimeFormatted })}</span>
               )}
             </div>
           </div>
@@ -645,17 +668,24 @@ export default function ClientProgressPage() {
         {/* 5-Stage Stepper */}
         <section className="cp-card">
           <div className="cp-card-head">
-            <h2 className="cp-card-title">Quy trình sản xuất</h2>
-            <span className="cp-card-meta">5 giai đoạn</span>
+            <h2 className="cp-card-title">{t('portal.progress.workflowTitle')}</h2>
+            <span className="cp-card-meta">{t('portal.progress.workflowMeta')}</span>
           </div>
 
           <div className="cp-stepper">
             {STAGES_SEQUENCE.map((stageItem, idx) => {
-              const { statusClass, statusText, isCompleted: stepDone } = getStepStatus(
+              const { statusClass, isCompleted: stepDone, isActive } = getStepStatus(
                 idx,
                 currentStageIdx,
                 isCompleted
               );
+              const localizedStepStatus = stepDone
+                ? t('portal.progress.stepCompleted')
+                : isActive
+                  ? t('portal.progress.stepActive')
+                  : currentStageIdx === -1
+                    ? t('portal.progress.stepNotUpdated')
+                    : t('portal.progress.stepPending');
 
               return (
                 <div key={stageItem.id} className={`cp-step ${statusClass}`}>
@@ -669,8 +699,8 @@ export default function ClientProgressPage() {
                     )}
                   </div>
                   <div className="cp-step-body">
-                    <div className="cp-step-label">{stageItem.label}</div>
-                    <div className="cp-step-status">{statusText}</div>
+                    <div className="cp-step-label">{t(`portal.stages.${stageItem.id}`)}</div>
+                    <div className="cp-step-status">{localizedStepStatus}</div>
                   </div>
                 </div>
               );
@@ -682,17 +712,17 @@ export default function ClientProgressPage() {
         <div className="cp-grid">
           <section className="cp-card">
             <div className="cp-card-head">
-              <h2 className="cp-card-title">Các mốc công việc</h2>
+              <h2 className="cp-card-title">{t('portal.progress.milestonesTitle')}</h2>
               {Array.isArray(project.milestones) && project.milestones.length > 0 && (
                 <span className="cp-card-meta">
-                  {completedMilestonesCount} / {project.milestones.length} hoàn thành
+                  {t('portal.progress.milestonesCount', { done: completedMilestonesCount, total: project.milestones.length })}
                 </span>
               )}
             </div>
 
             {!Array.isArray(project.milestones) || project.milestones.length === 0 ? (
               <div className="cp-empty-inline">
-                Chưa có danh sách mốc công việc cụ thể cho dự án này.
+                {t('portal.progress.milestonesEmpty')}
               </div>
             ) : (
               <div className="cp-milestones">
@@ -700,7 +730,11 @@ export default function ClientProgressPage() {
                   const isDone = m.status === 'completed';
                   const isDoing = m.status === 'in_progress';
                   const rowClass = isDone ? 'completed' : isDoing ? 'in_progress' : 'pending';
-                  const stateLabel = isDone ? 'Hoàn thành' : isDoing ? 'Đang làm' : 'Chờ';
+                  const stateLabel = isDone
+                    ? t('portal.progress.milestoneDone')
+                    : isDoing
+                      ? t('portal.progress.milestoneDoing')
+                      : t('portal.progress.milestonePending');
 
                   return (
                     <div key={m.id || mIdx} className={`cp-milestone-row ${rowClass}`}>
@@ -716,7 +750,7 @@ export default function ClientProgressPage() {
                             <span>{mIdx + 1}</span>
                           )}
                         </span>
-                        <span className="cp-milestone-title">{m.title || 'Mốc chưa đặt tên'}</span>
+                        <span className="cp-milestone-title">{m.title || t('portal.progress.milestoneUntitled')}</span>
                       </div>
                       <span className="cp-milestone-state">{stateLabel}</span>
                     </div>
@@ -726,10 +760,10 @@ export default function ClientProgressPage() {
             )}
           </section>
 
-          <aside className="cp-rail" aria-label="Tài liệu và ghi chú dự án">
+          <aside className="cp-rail" aria-label={t('portal.progress.deliverablesAria')}>
             <section className="cp-card">
               <div className="cp-card-head">
-                <h2 className="cp-card-title">Tài liệu & Sản phẩm</h2>
+                <h2 className="cp-card-title">{t('portal.progress.deliverablesTitle')}</h2>
               </div>
 
               <div className="cp-dl-list">
@@ -747,8 +781,8 @@ export default function ClientProgressPage() {
                         </svg>
                       </span>
                       <div>
-                        <div className="cp-dl-title">Xem bản nháp Demo</div>
-                        <div className="cp-dl-desc">Bản xem trước & góp ý chỉnh sửa</div>
+                        <div className="cp-dl-title">{t('portal.progress.demoAvailableTitle')}</div>
+                        <div className="cp-dl-desc">{t('portal.progress.demoAvailableDesc')}</div>
                       </div>
                     </div>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -766,8 +800,8 @@ export default function ClientProgressPage() {
                         </svg>
                       </span>
                       <div>
-                        <div className="cp-dl-title">Bản nháp Demo</div>
-                        <div className="cp-dl-desc">Đang xử lý, sẽ cập nhật sớm</div>
+                        <div className="cp-dl-title">{t('portal.progress.demoPendingTitle')}</div>
+                        <div className="cp-dl-desc">{t('portal.progress.demoPendingDesc')}</div>
                       </div>
                     </div>
                   </div>
@@ -789,8 +823,8 @@ export default function ClientProgressPage() {
                         </svg>
                       </span>
                       <div>
-                        <div className="cp-dl-title">Tải file bàn giao Final</div>
-                        <div className="cp-dl-desc">Bản Master độ phân giải cao</div>
+                        <div className="cp-dl-title">{t('portal.progress.finalAvailableTitle')}</div>
+                        <div className="cp-dl-desc">{t('portal.progress.finalAvailableDesc')}</div>
                       </div>
                     </div>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -810,8 +844,8 @@ export default function ClientProgressPage() {
                         </svg>
                       </span>
                       <div>
-                        <div className="cp-dl-title">File bàn giao Final</div>
-                        <div className="cp-dl-desc">Sẵn sàng sau khi duyệt bản cuối</div>
+                        <div className="cp-dl-title">{t('portal.progress.finalPendingTitle')}</div>
+                        <div className="cp-dl-desc">{t('portal.progress.finalPendingDesc')}</div>
                       </div>
                     </div>
                   </div>
@@ -821,13 +855,13 @@ export default function ClientProgressPage() {
 
             <section className="cp-card">
               <div className="cp-card-head">
-                <h2 className="cp-card-title">Ghi chú từ NORE MEDIA</h2>
+                <h2 className="cp-card-title">{t('portal.progress.notesTitle')}</h2>
               </div>
 
               <div className="cp-note-box">
                 {project.notes
                   ? project.notes
-                  : 'Chưa có ghi chú mới từ NORE MEDIA. Thông tin cập nhật sẽ hiển thị tại đây.'}
+                  : t('portal.progress.notesEmpty')}
               </div>
 
               <div className="cp-support">
@@ -835,7 +869,7 @@ export default function ClientProgressPage() {
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
                 <span>
-                  Hỗ trợ: <a href="https://zalo.me/0935997174" target="_blank" rel="noopener noreferrer">Zalo 0935 997 174</a>
+                  {t('portal.progress.supportLabel')} <a href="https://zalo.me/0935997174" target="_blank" rel="noopener noreferrer">Zalo 0935 997 174</a>
                 </span>
               </div>
             </section>

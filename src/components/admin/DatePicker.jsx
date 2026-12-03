@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
-const MONTH_NAMES = [
+const FALLBACK_MONTH_NAMES = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
   'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
 ];
 
-const DAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const FALLBACK_DAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 function parseDate(str) {
   if (!str || typeof str !== 'string') return null;
@@ -60,11 +61,18 @@ function isSameDay(d1, d2) {
 export default function DatePicker({
   value = '',
   onChange,
-  placeholder = 'VD: 15/10/2026',
+  placeholder,
   direction = 'up',
   disabled = false,
   className = '',
 }) {
+  const { t } = useTranslation();
+  const translatedMonths = t('portal.datePicker.months', { returnObjects: true });
+  const translatedDays = t('portal.datePicker.weekdays', { returnObjects: true });
+  const monthNames = Array.isArray(translatedMonths) && translatedMonths.length === 12 ? translatedMonths : FALLBACK_MONTH_NAMES;
+  const dayNames = Array.isArray(translatedDays) && translatedDays.length === 7 ? translatedDays : FALLBACK_DAY_NAMES;
+  const resolvedPlaceholder = placeholder || t('portal.datePicker.placeholder');
+
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -190,7 +198,7 @@ export default function DatePicker({
         <input
           type="text"
           className="adm-input adm-dp-input"
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
           onClick={() => !disabled && setIsOpen(true)}
@@ -205,7 +213,7 @@ export default function DatePicker({
               e.stopPropagation();
               handleClear();
             }}
-            title="Xóa ngày"
+            title={t('portal.datePicker.clear')}
           >
             ×
           </button>
@@ -215,7 +223,7 @@ export default function DatePicker({
           type="button"
           className="adm-dp-cal-btn"
           onClick={() => !disabled && setIsOpen((prev) => !prev)}
-          title="Mở lịch"
+          title={t('portal.datePicker.openCalendar')}
           disabled={disabled}
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -231,7 +239,7 @@ export default function DatePicker({
         <div className={`adm-dp-popover ${direction === 'up' ? 'open-up' : 'open-down'}`}>
           <div className="adm-dp-header">
             <span className="adm-dp-title">
-              {MONTH_NAMES[viewMonth]} / {viewYear}
+              {monthNames[viewMonth]} / {viewYear}
             </span>
 
             <div className="adm-dp-nav">
@@ -239,8 +247,8 @@ export default function DatePicker({
                 type="button"
                 className="adm-dp-nav-btn"
                 onClick={handlePrevMonth}
-                title="Tháng trước"
-                aria-label="Tháng trước"
+                title={t('portal.datePicker.prevMonth')}
+                aria-label={t('portal.datePicker.prevMonth')}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="15 18 9 12 15 6" />
@@ -250,8 +258,8 @@ export default function DatePicker({
                 type="button"
                 className="adm-dp-nav-btn"
                 onClick={handleNextMonth}
-                title="Tháng sau"
-                aria-label="Tháng sau"
+                title={t('portal.datePicker.nextMonth')}
+                aria-label={t('portal.datePicker.nextMonth')}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="9 18 15 12 9 6" />
@@ -261,7 +269,7 @@ export default function DatePicker({
           </div>
 
           <div className="adm-dp-weekdays">
-            {DAY_NAMES.map((d) => (
+            {dayNames.map((d) => (
               <span key={d} className="adm-dp-weekday">
                 {d}
               </span>
@@ -291,10 +299,10 @@ export default function DatePicker({
 
           <div className="adm-dp-footer">
             <button type="button" className="adm-dp-quick" onClick={handleSelectToday}>
-              Hôm nay
+              {t('portal.datePicker.today')}
             </button>
             <button type="button" className="adm-dp-quick is-danger" onClick={handleClear}>
-              Xóa ngày
+              {t('portal.datePicker.clear')}
             </button>
           </div>
         </div>

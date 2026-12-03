@@ -209,7 +209,8 @@ export function isProjectOverdue(dueDateStr, stage = '', progress = 0, arg4 = ne
  * Evaluates consistency among stage, progress percentage, and milestone statuses.
  * Returns an array of warning messages (empty if consistent).
  */
-export function checkProgressConsistency(stage = '', progress = 0, milestones = []) {
+export function checkProgressConsistency(stage = '', progress = 0, milestones = [], lang = 'vi') {
+  const isEn = String(lang || 'vi').toLowerCase().startsWith('en');
   const warnings = [];
   const cleanStage = (stage || '').trim().toLowerCase();
   const pNum = Number(progress) || 0;
@@ -220,19 +221,35 @@ export function checkProgressConsistency(stage = '', progress = 0, milestones = 
   const allCompleted = ms.length > 0 && uncompletedCount === 0;
 
   if (isStageDone && pNum < 100) {
-    warnings.push(`Giai đoạn đã chọn là "Hoàn thành" nhưng tiến độ hiện tại mới đạt ${pNum}%.`);
+    warnings.push(
+      isEn
+        ? `Stage is set to "Completed" while overall progress is still at ${pNum}%.`
+        : `Giai đoạn đã chọn là "Hoàn thành" nhưng tiến độ hiện tại mới đạt ${pNum}%.`
+    );
   }
 
   if (pNum >= 100 && !isStageDone) {
-    warnings.push(`Tiến độ dự án đã đạt 100% nhưng giai đoạn vẫn chưa chuyển sang "Hoàn thành".`);
+    warnings.push(
+      isEn
+        ? `Progress reached 100% while stage has not been updated to "Completed".`
+        : `Tiến độ dự án đã đạt 100% nhưng giai đoạn vẫn chưa chuyển sang "Hoàn thành".`
+    );
   }
 
   if ((isStageDone || pNum >= 100) && uncompletedCount > 0) {
-    warnings.push(`Dự án đã hoàn thành nhưng vẫn còn ${uncompletedCount} mốc công việc chưa tích "Hoàn thành".`);
+    warnings.push(
+      isEn
+        ? `Project is marked completed, yet ${uncompletedCount} milestone(s) are not marked as completed.`
+        : `Dự án đã hoàn thành nhưng vẫn còn ${uncompletedCount} mốc công việc chưa tích "Hoàn thành".`
+    );
   }
 
   if (allCompleted && pNum < 100) {
-    warnings.push(`Tất cả ${ms.length} mốc công việc đã hoàn thành nhưng tiến độ tổng chưa đạt 100%.`);
+    warnings.push(
+      isEn
+        ? `All ${ms.length} milestones are completed while overall progress is below 100%.`
+        : `Tất cả ${ms.length} mốc công việc đã hoàn thành nhưng tiến độ tổng chưa đạt 100%.`
+    );
   }
 
   return warnings;

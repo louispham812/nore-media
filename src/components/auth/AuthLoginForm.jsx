@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 import BrandLogo from './BrandLogo.jsx';
+import PortalLangToggle from './PortalLangToggle.jsx';
 import PortalThemeToggle from './PortalThemeToggle.jsx';
 import { validateLoginFields } from '../../utils/authUtils.js';
 import '../../styles/portal-theme.css';
@@ -53,10 +54,6 @@ export function AuthPortalShell({
   const resolvedCredit = coverCredit ?? t('auth.login.coverCredit');
   const resolvedFooterLeft = footerLeft ?? { to: '/', label: t('auth.common.backHome') };
 
-  const handleToggleLang = () => {
-    i18n.changeLanguage(currentLang === 'vi' ? 'en' : 'vi');
-  };
-
   const handleTabKeyDown = (e, idx) => {
     if (!roleTabs?.tabs?.length) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -88,16 +85,7 @@ export function AuthPortalShell({
         <header className="auth-panel-top">
           <span className="auth-panel-caption">{resolvedCaption}</span>
           <div className="auth-panel-controls">
-            <button
-              type="button"
-              className="auth-lang-toggle"
-              onClick={handleToggleLang}
-              aria-label={t('auth.common.langSwitchAria')}
-              title={t('auth.common.langSwitchAria')}
-            >
-              <span className={currentLang === 'vi' ? 'is-active' : ''}>VI</span>
-              <span className={currentLang === 'en' ? 'is-active' : ''}>EN</span>
-            </button>
+            <PortalLangToggle />
             <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
           </div>
         </header>
