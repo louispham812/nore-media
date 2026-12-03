@@ -336,8 +336,12 @@ export default function ClientProgressPage() {
           tabs: roleTabs,
         }}
         footerRightSlot={
-          <Link to="/admin" className="auth-footer-link">
-            {t('auth.common.adminLink')}
+          <Link to="/admin" className="auth-footer-link is-forward">
+            <span>{t('auth.common.adminLink')}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
           </Link>
         }
       >
@@ -388,16 +392,26 @@ export default function ClientProgressPage() {
           </button>
         }
       >
-        {adminLookupError && (
-          <div className="auth-alert" role="alert">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-            <span>{adminLookupError}</span>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {adminLookupError && (
+            <motion.div
+              key="admin-lookup-alert"
+              className="auth-alert"
+              role="alert"
+              initial={{ opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1, x: [0, -6, 6, -4, 4, 0] }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{adminLookupError}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <form onSubmit={handleAdminLookupSubmit} className="auth-form" noValidate>
           <div className="auth-field">
@@ -423,9 +437,14 @@ export default function ClientProgressPage() {
               />
             </div>
           </div>
-          <button type="submit" className="auth-submit">
+          <motion.button
+            type="submit"
+            className="auth-submit"
+            whileHover={{ y: -2, scale: 1.02, transition: { type: 'spring', stiffness: 360, damping: 22 } }}
+            whileTap={{ scale: 0.98 }}
+          >
             <span>{t('auth.progressGateway.previewSubmit')}</span>
-          </button>
+          </motion.button>
         </form>
       </AuthPortalShell>
     );

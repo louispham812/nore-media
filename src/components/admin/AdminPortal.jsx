@@ -1037,6 +1037,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`tab-${activeTab}`}
+                className="adm-tab-panel"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
@@ -1062,6 +1063,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                               className="adm-kpi-cell"
                               initial={{ opacity: 0, y: 14 }}
                               animate={{ opacity: 1, y: 0 }}
+                              whileHover={{
+                                y: -3,
+                                transition: { type: 'spring', stiffness: 320, damping: 24 },
+                              }}
                               transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
                             >
                               <span className="adm-kpi-label">{kpiLabel}</span>

@@ -13,6 +13,48 @@ import '../../styles/auth.css';
 const DEFAULT_COVER_IMAGE =
   'https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Brand/01_KhachSan_Resort_PortHospitality/01_Lasiesta_Saigon_WineCellar_Dining_large.webp';
 
+const EXPO_EASE = [0.16, 1, 0.3, 1];
+
+const cinemaBottomVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.14,
+    },
+  },
+};
+
+const cinemaItemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.65, ease: EXPO_EASE },
+  },
+};
+
+const formContainerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.09,
+      delayChildren: 0.12,
+    },
+  },
+};
+
+const fieldVariants = {
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.48, ease: EXPO_EASE },
+  },
+};
+
 function EyeIcon({ open }) {
   if (open) {
     return (
@@ -69,57 +111,103 @@ export function AuthPortalShell({
     <MotionConfig reducedMotion="user">
       <div className="auth-shell" data-portal-theme={theme}>
         <aside className="auth-cinema" aria-label={t('auth.common.showcaseAria')}>
-          <motion.img
-            className="auth-cinema-img"
-            src={coverImage}
-            alt=""
-            aria-hidden="true"
-            initial={{ scale: 1.07, opacity: 0.72 }}
-            animate={{ scale: 1.01, opacity: 1 }}
-            transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
-          />
+          <div className="auth-cinema-img-wrap" aria-hidden="true">
+            <motion.img
+              className="auth-cinema-img"
+              src={coverImage}
+              alt=""
+              aria-hidden="true"
+              initial={{ scale: 1.09, opacity: 0.68 }}
+              animate={{ scale: 1.01, opacity: 1 }}
+              transition={{ duration: 1.1, ease: EXPO_EASE }}
+            />
+          </div>
           <div className="auth-cinema-scrim" aria-hidden="true" />
 
-          <div className="auth-cinema-top">
+          <motion.div
+            className="auth-cinema-top"
+            initial={{ opacity: 0, x: -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.75, ease: EXPO_EASE }}
+          >
             <BrandLogo to="/" onDarkMedia size="lg" />
-          </div>
+          </motion.div>
 
           <motion.div
             className="auth-cinema-bottom"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+            variants={cinemaBottomVariants}
+            initial="hidden"
+            animate="visible"
           >
-            {resolvedEyebrow && <p className="auth-cinema-eyebrow">{resolvedEyebrow}</p>}
-            {resolvedHeadline && <h2 className="auth-cinema-headline">{resolvedHeadline}</h2>}
-            {resolvedCredit && <p className="auth-cinema-credit">{resolvedCredit}</p>}
+            {resolvedEyebrow && (
+              <motion.div variants={cinemaItemVariants}>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.p
+                    key={resolvedEyebrow}
+                    className="auth-cinema-eyebrow"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.22, ease: EXPO_EASE }}
+                  >
+                    {resolvedEyebrow}
+                  </motion.p>
+                </AnimatePresence>
+              </motion.div>
+            )}
+            {resolvedHeadline && (
+              <motion.h2 className="auth-cinema-headline" variants={cinemaItemVariants}>
+                {resolvedHeadline}
+              </motion.h2>
+            )}
+            {resolvedCredit && (
+              <motion.p className="auth-cinema-credit" variants={cinemaItemVariants}>
+                {resolvedCredit}
+              </motion.p>
+            )}
           </motion.div>
         </aside>
 
         <div className="auth-panel">
-          <header className="auth-panel-top">
-            <span className="auth-panel-caption">{resolvedCaption}</span>
+          <motion.header
+            className="auth-panel-top"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: EXPO_EASE }}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={resolvedCaption}
+                className="auth-panel-caption"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: EXPO_EASE }}
+              >
+                {resolvedCaption}
+              </motion.span>
+            </AnimatePresence>
             <div className="auth-panel-controls">
               <PortalLangToggle />
               <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
             </div>
-          </header>
+          </motion.header>
 
           <main className="auth-stage">
             <motion.div
               className="auth-box"
-              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              initial={{ opacity: 0, y: 24, scale: 0.975 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.65, ease: EXPO_EASE }}
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={roleTabs?.activeRole || title}
                   className="auth-header"
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.2, ease: EXPO_EASE }}
                 >
                   <h1 className="auth-title">{title}</h1>
                   {subtitle && <p className="auth-subtitle">{subtitle}</p>}
@@ -157,7 +245,12 @@ export function AuthPortalShell({
 
               {children}
 
-              <footer className="auth-footer">
+              <motion.footer
+                className="auth-footer"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.22, ease: EXPO_EASE }}
+              >
                 <Link to={resolvedFooterLeft.to} className="auth-footer-link">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <line x1="19" y1="12" x2="5" y2="12" />
@@ -166,7 +259,7 @@ export function AuthPortalShell({
                   <span>{resolvedFooterLeft.label}</span>
                 </Link>
                 {footerRightSlot || <span>© {new Date().getFullYear()} NORE MEDIA</span>}
-              </footer>
+              </motion.footer>
             </motion.div>
           </main>
         </div>
@@ -220,6 +313,7 @@ export default function AuthLoginForm({
   const [showPassword, setShowPassword] = useState(false);
   const [clientError, setClientError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({ identifier: '', password: '' });
+  const [validationShakeKey, setValidationShakeKey] = useState(0);
 
   const identifierRef = useRef(null);
   const internalPasswordRef = useRef(null);
@@ -297,6 +391,7 @@ export default function AuthLoginForm({
     if (!check.valid) {
       setFieldErrors(check.errors);
       setClientError(check.summary);
+      setValidationShakeKey((prev) => prev + 1);
       requestAnimationFrame(() => {
         if (check.errors.identifier) {
           identifierRef.current?.focus();
@@ -318,18 +413,18 @@ export default function AuthLoginForm({
 
   return (
     <>
-      <AnimatePresence initial={false}>
+      <AnimatePresence mode="wait" initial={false}>
         {bannerError && (
           <motion.div
-            key="auth-alert"
+            key={`auth-alert-${externalErrorKey}-${validationShakeKey}`}
             ref={alertRef}
             className="auth-alert"
             role="alert"
             tabIndex={-1}
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: [0, -6, 6, -4, 4, 0] }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.34, ease: EXPO_EASE }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="12" cy="12" r="10" />
@@ -341,8 +436,15 @@ export default function AuthLoginForm({
         )}
       </AnimatePresence>
 
-      <form className="auth-form" onSubmit={handleFormSubmit} noValidate>
-        <div className="auth-field">
+      <motion.form
+        className="auth-form"
+        onSubmit={handleFormSubmit}
+        noValidate
+        variants={formContainerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        <motion.div className="auth-field" variants={fieldVariants}>
           <label htmlFor={resolvedIdentifierId} className="auth-label-row">
             <span>{identifierLabel}</span>
             {identifierHint && <span className="auth-label-hint">{identifierHint}</span>}
@@ -367,14 +469,24 @@ export default function AuthLoginForm({
               aria-describedby={fieldErrors.identifier ? identifierErrorId : undefined}
             />
           </div>
-          {fieldErrors.identifier && (
-            <p id={identifierErrorId} className="auth-field-error">
-              {fieldErrors.identifier}
-            </p>
-          )}
-        </div>
+          <AnimatePresence initial={false}>
+            {fieldErrors.identifier && (
+              <motion.p
+                key="identifier-error"
+                id={identifierErrorId}
+                className="auth-field-error"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: EXPO_EASE }}
+              >
+                {fieldErrors.identifier}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </motion.div>
 
-        <div className="auth-field">
+        <motion.div className="auth-field" variants={fieldVariants}>
           <label htmlFor={resolvedPasswordId} className="auth-label-row">
             <span>{passwordLabel}</span>
             {passwordHint && <span className="auth-label-hint">{passwordHint}</span>}
@@ -399,29 +511,57 @@ export default function AuthLoginForm({
               aria-invalid={fieldErrors.password ? 'true' : 'false'}
               aria-describedby={fieldErrors.password ? passwordErrorId : undefined}
             />
-            <button
+            <motion.button
               type="button"
               className="auth-eye-btn"
               onClick={() => setShowPassword((prev) => !prev)}
+              whileTap={{ scale: 0.9 }}
               aria-label={toggleLabel}
               aria-pressed={showPassword}
               title={toggleLabel}
             >
-              <EyeIcon open={showPassword} />
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={showPassword ? 'open' : 'closed'}
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.14, ease: EXPO_EASE }}
+                >
+                  <EyeIcon open={showPassword} />
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
           </div>
-          {fieldErrors.password && (
-            <p id={passwordErrorId} className="auth-field-error">
-              {fieldErrors.password}
-            </p>
-          )}
-        </div>
+          <AnimatePresence initial={false}>
+            {fieldErrors.password && (
+              <motion.p
+                key="password-error"
+                id={passwordErrorId}
+                className="auth-field-error"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: EXPO_EASE }}
+              >
+                {fieldErrors.password}
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </motion.div>
 
         <motion.button
           type="submit"
           className="auth-submit"
           disabled={loading}
-          whileTap={loading ? undefined : { scale: 0.985 }}
+          variants={fieldVariants}
+          whileHover={
+            loading
+              ? undefined
+              : { y: -2, scale: 1.02, transition: { type: 'spring', stiffness: 360, damping: 22 } }
+          }
+          whileTap={loading ? undefined : { scale: 0.98 }}
         >
           {loading ? (
             <>
@@ -432,7 +572,7 @@ export default function AuthLoginForm({
             <span>{submitLabel}</span>
           )}
         </motion.button>
-      </form>
+      </motion.form>
     </>
   );
 }

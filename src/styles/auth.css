@@ -17,12 +17,25 @@
 .auth-cinema {
   position: relative;
   overflow: hidden;
-  background: #000000;
+  background: linear-gradient(110deg, #070709 8%, #16161b 18%, #070709 33%);
+  background-size: 200% 100%;
+  animation: auth-img-shimmer 2.2s linear infinite;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 36px 44px;
   min-height: 100dvh;
+}
+
+.auth-cinema-img-wrap {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.7s var(--p-ease);
+  pointer-events: none;
+}
+
+.auth-cinema:hover .auth-cinema-img-wrap {
+  transform: scale(1.04);
 }
 
 .auth-cinema-img {
@@ -110,18 +123,30 @@
   overflow: hidden;
 }
 
-.auth-panel::before {
+.auth-panel::before,
+.auth-panel::after {
   content: '';
   position: absolute;
-  top: -12rem;
-  right: -10rem;
-  width: 28rem;
-  height: 28rem;
+  width: 26rem;
+  height: 26rem;
   border-radius: 50%;
   background: var(--p-accent-soft);
   filter: blur(110px);
   opacity: 0.45;
   pointer-events: none;
+  animation: auth-orb-float 14s ease-in-out infinite alternate;
+}
+
+.auth-panel::before {
+  top: -12rem;
+  right: -10rem;
+}
+
+.auth-panel::after {
+  bottom: -13rem;
+  left: -11rem;
+  opacity: 0.34;
+  animation-delay: -7s;
 }
 
 .auth-panel-top {
@@ -158,8 +183,24 @@
   padding: 28px 0;
 }
 
-/* Homepage .contact-card frosted glass surface */
+.auth-stage::before {
+  content: '';
+  position: absolute;
+  width: min(500px, 90%);
+  height: min(500px, 80%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--p-accent-soft) 0%, transparent 66%);
+  filter: blur(48px);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Homepage .contact-card & .card frosted glass surface */
 .auth-box {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
   width: 100%;
   max-width: 440px;
   padding: 36px 34px 30px;
@@ -171,8 +212,60 @@
   box-shadow: var(--p-shadow-md);
   transition:
     background-color var(--p-dur-base) var(--p-ease),
-    border-color var(--p-dur-base) var(--p-ease),
-    box-shadow var(--p-dur-base) var(--p-ease);
+    border-color 0.35s var(--p-ease),
+    box-shadow 0.35s var(--p-ease);
+}
+
+.auth-box > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Homepage .card::before sweeping top accent bar */
+.auth-box::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--p-accent), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.38s var(--p-ease);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Subtle diagonal glass sheen on hover */
+.auth-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    color-mix(in srgb, var(--p-accent) 5%, transparent) 50%,
+    transparent 76%
+  );
+  transform: translateX(-115%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-box:hover,
+.auth-box:focus-within {
+  border-color: var(--p-border-strong);
+  box-shadow: var(--p-shadow-lg);
+}
+
+.auth-box:hover::before,
+.auth-box:focus-within::before {
+  transform: scaleX(1);
+}
+
+.auth-box:hover::after {
+  transform: translateX(115%);
+  transition: transform 0.75s var(--p-ease);
 }
 
 .auth-header {
@@ -316,9 +409,13 @@
     background-color var(--p-dur-fast) var(--p-ease);
 }
 
+.auth-input-wrap:hover:not(:focus-within) {
+  border-color: var(--p-border-strong);
+}
+
 .auth-input-wrap:focus-within {
   border-color: var(--p-accent);
-  box-shadow: 0 0 0 4px var(--p-ring);
+  box-shadow: 0 0 0 4px var(--p-ring), var(--p-shadow-sm);
   background: var(--p-surface-3);
 }
 
@@ -387,7 +484,7 @@
   line-height: 1.4;
 }
 
-/* Homepage .btn-primary full-pill CTA */
+/* Homepage .btn-primary full-pill CTA with pulseGlow */
 .auth-submit {
   margin-top: 6px;
   height: 48px;
@@ -406,22 +503,20 @@
   letter-spacing: 0.01em;
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: var(--p-cta-glow-low);
+  animation: auth-pulse-glow 3s ease-in-out infinite;
   transition:
-    transform var(--p-dur-base) var(--p-ease),
     box-shadow var(--p-dur-base) var(--p-ease),
     opacity var(--p-dur-fast) ease;
 }
 
 .auth-submit:hover:not(:disabled) {
-  transform: translateY(-2px);
+  animation: none;
   box-shadow: var(--p-cta-hover-shadow);
 }
 
-.auth-submit:active:not(:disabled) {
-  transform: translateY(0);
-}
-
 .auth-submit:disabled {
+  animation: none;
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -466,6 +561,18 @@
 
 .auth-footer-link:hover {
   color: var(--p-text);
+}
+
+.auth-footer-link svg {
+  transition: transform 0.25s var(--p-ease);
+}
+
+.auth-footer-link:hover svg {
+  transform: translateX(-4px);
+}
+
+.auth-footer-link.is-forward:hover svg {
+  transform: translateX(4px);
 }
 
 .auth-footer-btn {
@@ -534,5 +641,49 @@
 
   .auth-title {
     font-size: 1.6rem;
+  }
+}
+
+/* ---------- Homepage-matched Keyframe Effects ---------- */
+@keyframes auth-pulse-glow {
+  0%,
+  100% {
+    box-shadow: var(--p-cta-glow-low);
+  }
+  50% {
+    box-shadow: var(--p-cta-glow-high);
+  }
+}
+
+@keyframes auth-orb-float {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18px, -18px, 0) scale(1.06);
+  }
+}
+
+@keyframes auth-img-shimmer {
+  to {
+    background-position-x: -200%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-cinema,
+  .auth-panel::before,
+  .auth-panel::after,
+  .auth-submit {
+    animation: none !important;
+  }
+
+  .auth-cinema:hover .auth-cinema-img-wrap,
+  .auth-box:hover::before,
+  .auth-box:focus-within::before,
+  .auth-box:hover::after,
+  .auth-footer-link:hover svg,
+  .auth-footer-link.is-forward:hover svg {
+    transform: none !important;
   }
 }

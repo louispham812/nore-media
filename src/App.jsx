@@ -113,7 +113,7 @@ function Header({ activePage }) {
     <header className={`site-header${menuOpen ? " nav-open" : ""}`}>
       <div className="container nav-wrap">
         <Link className="brand" to="/" onClick={() => setMenuOpen(false)}>
-          <img src="/logo.jpg" alt="NORE" />
+          <img src="/logo.png" alt="NORE MEDIA" />
           <span>NORE MEDIA</span>
         </Link>
         <nav

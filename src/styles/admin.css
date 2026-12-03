@@ -291,6 +291,12 @@
   gap: 24px;
 }
 
+.adm-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .adm-page-head {
   display: flex;
   align-items: flex-end;
@@ -358,7 +364,6 @@
   flex-direction: column;
   gap: 8px;
   transition:
-    transform var(--p-dur-base) var(--p-ease),
     border-color var(--p-dur-fast) ease,
     box-shadow var(--p-dur-base) var(--p-ease);
 }
@@ -408,7 +413,6 @@
 }
 
 .adm-kpi-cell:hover {
-  transform: translateY(-3px);
   border-color: var(--p-border-strong);
   box-shadow: var(--p-shadow-md);
 }
