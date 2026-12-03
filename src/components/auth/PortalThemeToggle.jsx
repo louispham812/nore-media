@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, motion } from 'framer-motion';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 
 function SunIcon() {
@@ -26,7 +27,7 @@ function MoonIcon() {
 }
 
 /**
- * Accessible Sáng/Tối theme switcher shared across Auth, /tien-do, and AdminPortal.
+ * Accessible Light/Dark theme switcher shared across Auth, /tien-do, and AdminPortal.
  */
 export default function PortalThemeToggle({ theme: controlledTheme, onToggle, className = '' }) {
   const { t } = useTranslation();
@@ -37,8 +38,9 @@ export default function PortalThemeToggle({ theme: controlledTheme, onToggle, cl
   const targetLabel = isLight ? t('auth.common.switchToDark') : t('auth.common.switchToLight');
 
   return (
-    <button
+    <motion.button
       type="button"
+      whileTap={{ scale: 0.96 }}
       className={`portal-theme-toggle${className ? ` ${className}` : ''}`}
       onClick={handleToggle}
       aria-pressed={isLight}
@@ -46,8 +48,21 @@ export default function PortalThemeToggle({ theme: controlledTheme, onToggle, cl
       title={targetLabel}
       data-testid="portal-theme-toggle"
     >
-      {isLight ? <MoonIcon /> : <SunIcon />}
+      <span className="portal-theme-toggle-icon" aria-hidden="true">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={isLight ? 'moon' : 'sun'}
+            initial={{ opacity: 0, rotate: -40, scale: 0.75 }}
+            animate={{ opacity: 1, rotate: 0, scale: 1 }}
+            exit={{ opacity: 0, rotate: 40, scale: 0.75 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            {isLight ? <MoonIcon /> : <SunIcon />}
+          </motion.span>
+        </AnimatePresence>
+      </span>
       <span>{isLight ? t('auth.common.themeDark') : t('auth.common.themeLight')}</span>
-    </button>
+    </motion.button>
   );
 }

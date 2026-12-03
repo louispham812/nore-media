@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import CustomSelect from './CustomSelect.jsx';
 import DatePicker from './DatePicker.jsx';
 import BrandLogo from '../auth/BrandLogo.jsx';
@@ -886,8 +887,9 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   };
 
   return (
-    <div className="adm-shell" data-portal-theme={theme}>
-      <header className="adm-header">
+    <MotionConfig reducedMotion="user">
+      <div className="adm-shell" data-portal-theme={theme}>
+        <header className="adm-header">
         <div className="adm-header-top">
           <div className="adm-header-inner">
             <BrandLogo to="/admin" section={t('portal.admin.brandSection')} title={t('portal.admin.brandTitle')} />
@@ -956,11 +958,21 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   onClick={(e) => selectTab(item.id, e.currentTarget)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 >
-                  {item.icon}
-                  <span>{item.label}</span>
-                  {typeof item.count === 'number' && (
-                    <span className="adm-tab-count">{item.count}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="adm-active-tab-pill"
+                      className="adm-tab-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      aria-hidden="true"
+                    />
                   )}
+                  <span className="adm-tab-inner">
+                    {item.icon}
+                    <span>{item.label}</span>
+                    {typeof item.count === 'number' && (
+                      <span className="adm-tab-count">{item.count}</span>
+                    )}
+                  </span>
                 </button>
               );
             })}
@@ -970,34 +982,43 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
       <div className="adm-workspace">
         <main className="adm-content">
-          <div className="adm-page-head">
-            <div>
-              <h1 className="adm-page-title">{pageMeta.title}</h1>
-              <p className="adm-page-sub">{pageMeta.sub}</p>
-            </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`head-${activeTab}`}
+              className="adm-page-head"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div>
+                <h1 className="adm-page-title">{pageMeta.title}</h1>
+                <p className="adm-page-sub">{pageMeta.sub}</p>
+              </div>
 
-            <div className="adm-page-actions">
-              {activeTab === 'projects' && (
-                <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddModal}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  <span>{t('portal.admin.addProject')}</span>
-                </button>
-              )}
+              <div className="adm-page-actions">
+                {activeTab === 'projects' && (
+                  <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddModal}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span>{t('portal.admin.addProject')}</span>
+                  </button>
+                )}
 
-              {activeTab === 'project_progress' && (
-                <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddProgressModal}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  <span>{t('portal.admin.addProgress')}</span>
-                </button>
-              )}
-            </div>
-          </div>
+                {activeTab === 'project_progress' && (
+                  <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddProgressModal}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span>{t('portal.admin.addProgress')}</span>
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </AnimatePresence>
           {globalError && (
             <div className="adm-error-banner" role="alert">
               <span>{globalError}</span>
@@ -1013,110 +1034,133 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
               <span>{t('portal.admin.syncingData')}</span>
             </div>
           ) : (
-            <>
-              {/* TAB 1: DASHBOARD */}
-              {activeTab === 'dashboard' && (
-                <>
-                  <div className="adm-kpi-strip">
-                    {dashboard.kpis.length === 0 ? (
-                      <div className="adm-kpi-cell" style={{ gridColumn: '1 / -1' }}>
-                        <span className="adm-kpi-label">{t('portal.admin.systemMetrics')}</span>
-                        <span className="adm-kpi-value">—</span>
-                      </div>
-                    ) : (
-                      dashboard.kpis.map((kpi, idx) => {
-                        const kpiLabel = currentLang === 'en' && kpi.key
-                          ? t(`portal.admin.kpi.${kpi.key}`, { defaultValue: kpi.title })
-                          : kpi.title;
-                        return (
-                          <div key={kpi.key || idx} className="adm-kpi-cell">
-                            <span className="adm-kpi-label">{kpiLabel}</span>
-                            <div className="adm-kpi-value">{kpi.value}</div>
-                            {kpi.note && <p className="adm-kpi-note">{kpi.note}</p>}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  <div className="adm-overview-grid">
-                    <section className="adm-panel">
-                      <div className="adm-panel-head">
-                        <h2 className="adm-panel-title">{t('portal.admin.revenueByGenre')}</h2>
-                      </div>
-                      {dashboard.revenueByGenre.length === 0 ? (
-                        <div className="adm-empty">{t('portal.admin.noGenreData')}</div>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`tab-${activeTab}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {/* TAB 1: DASHBOARD */}
+                {activeTab === 'dashboard' && (
+                  <>
+                    <div className="adm-kpi-strip">
+                      {dashboard.kpis.length === 0 ? (
+                        <div className="adm-kpi-cell" style={{ gridColumn: '1 / -1' }}>
+                          <span className="adm-kpi-label">{t('portal.admin.systemMetrics')}</span>
+                          <span className="adm-kpi-value">—</span>
+                        </div>
                       ) : (
-                        <table className="adm-list-table">
-                          <thead>
-                            <tr>
-                              <th>{t('portal.admin.colGenre')}</th>
-                              <th style={{ textAlign: 'center' }}>{t('portal.admin.colProjects')}</th>
-                              <th style={{ textAlign: 'right' }}>{t('portal.admin.colRevenue')}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {dashboard.revenueByGenre.map((item, i) => {
-                              const revNum = parseCurrencyNumber(item.revenue);
-                              const percent = maxGenreRevenue > 0 ? Math.min(100, Math.round((revNum / maxGenreRevenue) * 100)) : 0;
-                              return (
-                                <tr key={i} className={item.isTotal ? 'is-total' : ''}>
-                                  <td>
-                                    <div>{item.isTotal ? t('portal.admin.totalLabel') : item.genre}</div>
-                                    {!item.isTotal && revNum > 0 && (
+                        dashboard.kpis.map((kpi, idx) => {
+                          const kpiLabel = currentLang === 'en' && kpi.key
+                            ? t(`portal.admin.kpi.${kpi.key}`, { defaultValue: kpi.title })
+                            : kpi.title;
+                          return (
+                            <motion.div
+                              key={kpi.key || idx}
+                              className="adm-kpi-cell"
+                              initial={{ opacity: 0, y: 14 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                            >
+                              <span className="adm-kpi-label">{kpiLabel}</span>
+                              <div className="adm-kpi-value">{kpi.value}</div>
+                              {kpi.note && <p className="adm-kpi-note">{kpi.note}</p>}
+                            </motion.div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <div className="adm-overview-grid">
+                      <section className="adm-panel">
+                        <div className="adm-panel-head">
+                          <h2 className="adm-panel-title">{t('portal.admin.revenueByGenre')}</h2>
+                        </div>
+                        {dashboard.revenueByGenre.length === 0 ? (
+                          <div className="adm-empty">{t('portal.admin.noGenreData')}</div>
+                        ) : (
+                          <table className="adm-list-table">
+                            <thead>
+                              <tr>
+                                <th>{t('portal.admin.colGenre')}</th>
+                                <th style={{ textAlign: 'center' }}>{t('portal.admin.colProjects')}</th>
+                                <th style={{ textAlign: 'right' }}>{t('portal.admin.colRevenue')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {dashboard.revenueByGenre.map((item, i) => {
+                                const revNum = parseCurrencyNumber(item.revenue);
+                                const percent = maxGenreRevenue > 0 ? Math.min(100, Math.round((revNum / maxGenreRevenue) * 100)) : 0;
+                                return (
+                                  <tr key={i} className={item.isTotal ? 'is-total' : ''}>
+                                    <td>
+                                      <div>{item.isTotal ? t('portal.admin.totalLabel') : item.genre}</div>
+                                      {!item.isTotal && revNum > 0 && (
+                                        <div className="adm-bar-track">
+                                          <motion.div
+                                            className="adm-bar-fill"
+                                            initial={{ width: 0 }}
+                                            animate={{ width: `${percent}%` }}
+                                            transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                                          />
+                                        </div>
+                                      )}
+                                    </td>
+                                    <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
+                                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.revenue}</td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        )}
+                      </section>
+
+                      <section className="adm-panel">
+                        <div className="adm-panel-head">
+                          <h2 className="adm-panel-title">{t('portal.admin.stageDistribution')}</h2>
+                        </div>
+                        {dashboard.stageDistribution.length === 0 ? (
+                          <div className="adm-empty">{t('portal.admin.noStageData')}</div>
+                        ) : (
+                          <table className="adm-list-table">
+                            <thead>
+                              <tr>
+                                <th>{t('portal.admin.colStage')}</th>
+                                <th style={{ textAlign: 'center' }}>{t('portal.admin.colProjects')}</th>
+                                <th style={{ textAlign: 'right' }}>{t('portal.admin.colShare')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {dashboard.stageDistribution.map((item, i) => {
+                                const pctValue = parseFloat((item.percentage || '').replace('%', '').replace(',', '.')) || 0;
+                                return (
+                                  <tr key={i}>
+                                    <td>
+                                      <div>{translateStage(item.stage)}</div>
                                       <div className="adm-bar-track">
-                                        <div className="adm-bar-fill" style={{ width: `${percent}%` }} />
+                                        <motion.div
+                                          className="adm-bar-fill"
+                                          initial={{ width: 0 }}
+                                          animate={{ width: `${Math.min(100, pctValue)}%` }}
+                                          transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                                        />
                                       </div>
-                                    )}
-                                  </td>
-                                  <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
-                                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.revenue}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      )}
-                    </section>
-
-                    <section className="adm-panel">
-                      <div className="adm-panel-head">
-                        <h2 className="adm-panel-title">{t('portal.admin.stageDistribution')}</h2>
-                      </div>
-                      {dashboard.stageDistribution.length === 0 ? (
-                        <div className="adm-empty">{t('portal.admin.noStageData')}</div>
-                      ) : (
-                        <table className="adm-list-table">
-                          <thead>
-                            <tr>
-                              <th>{t('portal.admin.colStage')}</th>
-                              <th style={{ textAlign: 'center' }}>{t('portal.admin.colProjects')}</th>
-                              <th style={{ textAlign: 'right' }}>{t('portal.admin.colShare')}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {dashboard.stageDistribution.map((item, i) => {
-                              const pctValue = parseFloat((item.percentage || '').replace('%', '').replace(',', '.')) || 0;
-                              return (
-                                <tr key={i}>
-                                  <td>
-                                    <div>{translateStage(item.stage)}</div>
-                                    <div className="adm-bar-track">
-                                      <div className="adm-bar-fill" style={{ width: `${Math.min(100, pctValue)}%` }} />
-                                    </div>
-                                  </td>
-                                  <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
-                                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.percentage}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      )}
-                    </section>
-                  </div>
-                </>
-              )}
+                                    </td>
+                                    <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
+                                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.percentage}</td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        )}
+                      </section>
+                    </div>
+                  </>
+                )}
 
               {/* TAB 2: PROJECTS */}
               {activeTab === 'projects' && (
@@ -1790,39 +1834,64 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   </div>
                 </>
               )}
-            </>
+              </motion.div>
+            </AnimatePresence>
           )}
         </main>
       </div>
 
       {/* TOAST */}
-      {toast && (
-        <div className={`adm-toast ${toast.type === 'error' ? 'is-error' : 'is-success'}`} role="status">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-            {toast.type === 'error' ? (
-              <>
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </>
-            ) : (
-              <polyline points="20 6 9 17 4 12" />
-            )}
-          </svg>
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="adm-toast"
+            className={`adm-toast ${toast.type === 'error' ? 'is-error' : 'is-success'}`}
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              {toast.type === 'error' ? (
+                <>
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </>
+              ) : (
+                <polyline points="20 6 9 17 4 12" />
+              )}
+            </svg>
+            <span>{toast.message}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* MODAL: ADD / EDIT PROJECT */}
-      {modalOpen && (
-        <div
-          className="adm-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="project-modal-title"
-          onClick={handleRequestCloseProjectModal}
-        >
-          <div ref={projectModalRef} className="adm-modal-dialog" onClick={(e) => e.stopPropagation()}>
+      <AnimatePresence>
+        {modalOpen && (
+          <motion.div
+            key="adm-project-modal"
+            className="adm-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            onClick={handleRequestCloseProjectModal}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <motion.div
+              ref={projectModalRef}
+              className="adm-modal-dialog"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
             <div className="adm-modal-header">
               <h3 id="project-modal-title" className="adm-modal-title">
                 {modalMode === 'edit' ? t('portal.admin.projectModalEditTitle', { id: formData.id }) : t('portal.admin.projectModalAddTitle')}
@@ -1963,19 +2032,34 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* CONFIRM DELETE PROJECT */}
-      {deleteConfirmOpen && projectToDelete && (
-        <div
-          className="adm-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => !deleting && setDeleteConfirmOpen(false)}
-        >
-          <div className="adm-modal-dialog" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+      <AnimatePresence>
+        {deleteConfirmOpen && projectToDelete && (
+          <motion.div
+            key="adm-delete-project-modal"
+            className="adm-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !deleting && setDeleteConfirmOpen(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <motion.div
+              className="adm-modal-dialog"
+              style={{ maxWidth: '420px' }}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
             <div className="adm-modal-header">
               <h3 className="adm-modal-title">{t('portal.admin.deleteProjectModalTitle')}</h3>
               <button
@@ -2004,25 +2088,36 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 {deleting ? t('portal.admin.deleting') : t('portal.admin.confirmDeleteBtn')}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* MODAL: ADD / EDIT PROJECT PROGRESS */}
-      {progressModalOpen && (
-        <div
-          className="adm-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="progress-modal-title"
-          onClick={handleRequestCloseProgressModal}
-        >
-          <div
-            ref={progressModalRef}
-            className="adm-modal-dialog"
-            style={{ maxWidth: '660px' }}
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {progressModalOpen && (
+          <motion.div
+            key="adm-progress-modal"
+            className="adm-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="progress-modal-title"
+            onClick={handleRequestCloseProgressModal}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
           >
+            <motion.div
+              ref={progressModalRef}
+              className="adm-modal-dialog"
+              style={{ maxWidth: '660px' }}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
             <div className="adm-modal-header">
               <h3 id="progress-modal-title" className="adm-modal-title">
                 {progressModalMode === 'edit'
@@ -2343,19 +2438,34 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* CONFIRM DELETE PROGRESS */}
-      {deleteProgressConfirmOpen && progressToDelete && (
-        <div
-          className="adm-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => !deletingProgress && setDeleteProgressConfirmOpen(false)}
-        >
-          <div className="adm-modal-dialog" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+      <AnimatePresence>
+        {deleteProgressConfirmOpen && progressToDelete && (
+          <motion.div
+            key="adm-delete-progress-modal"
+            className="adm-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => !deletingProgress && setDeleteProgressConfirmOpen(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <motion.div
+              className="adm-modal-dialog"
+              style={{ maxWidth: '420px' }}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.96, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 10 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
             <div className="adm-modal-header">
               <h3 className="adm-modal-title">{t('portal.admin.deleteProgressModalTitle')}</h3>
               <button
@@ -2384,9 +2494,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 {deletingProgress ? t('portal.admin.deleting') : t('portal.admin.confirmDeleteBtn')}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   CLIENT_TOKEN_KEY,
   ADMIN_TOKEN_KEY,
@@ -487,8 +488,9 @@ export default function ClientProgressPage() {
     : 0;
 
   return (
-    <div className="cp-root" data-portal-theme={theme}>
-      <header className="cp-topbar">
+    <MotionConfig reducedMotion="user">
+      <div className="cp-root" data-portal-theme={theme}>
+        <header className="cp-topbar">
         <div className="cp-topbar-inner">
           <BrandLogo to="/" section={t('portal.progress.brandSection')} title={t('auth.common.backHomeTitle')} />
 
@@ -543,39 +545,62 @@ export default function ClientProgressPage() {
       </header>
 
       <main className="cp-main">
-        {refreshError && (
-          <div className="cp-banner is-danger" role="status">
-            <div className="cp-banner-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              <span>{t('portal.progress.refreshBanner', { error: refreshError })}</span>
-            </div>
-            <button type="button" className="cp-banner-btn" onClick={() => fetchProgress(true)}>
-              {t('portal.progress.retry')}
-            </button>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {refreshError && (
+            <motion.div
+              key="cp-refresh-banner"
+              className="cp-banner is-danger"
+              role="status"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div className="cp-banner-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{t('portal.progress.refreshBanner', { error: refreshError })}</span>
+              </div>
+              <button type="button" className="cp-banner-btn" onClick={() => fetchProgress(true)}>
+                {t('portal.progress.retry')}
+              </button>
+            </motion.div>
+          )}
 
-        {isOverdue && (
-          <div className="cp-banner is-amber" role="status">
-            <div className="cp-banner-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-              <span>
-                {t('portal.progress.overdueBanner', { dueDate: project.dueDate })}
-              </span>
-            </div>
-          </div>
-        )}
+          {isOverdue && (
+            <motion.div
+              key="cp-overdue-banner"
+              className="cp-banner is-amber"
+              role="status"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div className="cp-banner-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span>
+                  {t('portal.progress.overdueBanner', { dueDate: project.dueDate })}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Project Overview */}
-        <section className="cp-hero">
+        <motion.section
+          className="cp-hero"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="cp-hero-backdrop" aria-hidden="true" />
           <div className="cp-hero-content">
             <div className="cp-hero-top">
@@ -619,9 +644,11 @@ export default function ClientProgressPage() {
             </div>
 
             <div className="cp-bar-track" aria-label={t('portal.progress.progressBarAria', { percent: progressPercent })}>
-              <div
+              <motion.div
                 className={`cp-bar-fill${isCompleted ? ' is-completed' : ''}`}
-                style={{ width: `${progressPercent}%` }}
+                initial={{ width: 0 }}
+                animate={{ width: `${progressPercent}%` }}
+                transition={{ duration: 0.85, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
               />
             </div>
 
@@ -663,10 +690,15 @@ export default function ClientProgressPage() {
               )}
             </div>
           </div>
-        </section>
+        </motion.section>
 
         {/* 5-Stage Stepper */}
-        <section className="cp-card">
+        <motion.section
+          className="cp-card"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.48, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+        >
           <div className="cp-card-head">
             <h2 className="cp-card-title">{t('portal.progress.workflowTitle')}</h2>
             <span className="cp-card-meta">{t('portal.progress.workflowMeta')}</span>
@@ -706,11 +738,16 @@ export default function ClientProgressPage() {
               );
             })}
           </div>
-        </section>
+        </motion.section>
 
         {/* Milestones & Deliverables */}
         <div className="cp-grid">
-          <section className="cp-card">
+          <motion.section
+            className="cp-card"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+          >
             <div className="cp-card-head">
               <h2 className="cp-card-title">{t('portal.progress.milestonesTitle')}</h2>
               {Array.isArray(project.milestones) && project.milestones.length > 0 && (
@@ -758,9 +795,15 @@ export default function ClientProgressPage() {
                 })}
               </div>
             )}
-          </section>
+          </motion.section>
 
-          <aside className="cp-rail" aria-label={t('portal.progress.deliverablesAria')}>
+          <motion.aside
+            className="cp-rail"
+            aria-label={t('portal.progress.deliverablesAria')}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
             <section className="cp-card">
               <div className="cp-card-head">
                 <h2 className="cp-card-title">{t('portal.progress.deliverablesTitle')}</h2>
@@ -873,9 +916,10 @@ export default function ClientProgressPage() {
                 </span>
               </div>
             </section>
-          </aside>
+          </motion.aside>
         </div>
       </main>
     </div>
+    </MotionConfig>
   );
 }

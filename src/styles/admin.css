@@ -109,11 +109,11 @@
 
 .adm-tab {
   position: relative;
+  isolation: isolate;
   flex: none;
   scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   min-height: 36px;
   padding: 0 16px;
   border: 1px solid transparent;
@@ -126,11 +126,7 @@
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
-  transition:
-    color var(--p-dur-fast) ease,
-    background-color var(--p-dur-fast) ease,
-    border-color var(--p-dur-fast) ease,
-    box-shadow var(--p-dur-fast) ease;
+  transition: color var(--p-dur-fast) var(--p-ease);
 }
 
 .adm-tab:hover:not([aria-selected="true"]) {
@@ -140,10 +136,25 @@
 
 .adm-tab[aria-selected="true"],
 .adm-tab.is-active {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
   color: var(--p-cta-text);
+}
+
+.adm-tab-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--p-radius-pill);
+  background: var(--p-accent);
   box-shadow: var(--p-shadow-sm);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.adm-tab-inner {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .adm-tab-count {
@@ -155,6 +166,10 @@
   font-size: 0.71rem;
   font-weight: 600;
   color: var(--p-text-secondary);
+  transition:
+    background-color var(--p-dur-fast) var(--p-ease),
+    border-color var(--p-dur-fast) var(--p-ease),
+    color var(--p-dur-fast) var(--p-ease);
 }
 
 .adm-tab[aria-selected="true"] .adm-tab-count,
@@ -184,11 +199,11 @@
   touch-action: manipulation;
   white-space: nowrap;
   transition:
-    border-color var(--p-dur-fast) ease,
-    color var(--p-dur-fast) ease,
-    background-color var(--p-dur-fast) ease,
+    border-color var(--p-dur-fast) var(--p-ease),
+    color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
     transform var(--p-dur-fast) var(--p-ease),
-    box-shadow var(--p-dur-fast) ease;
+    box-shadow var(--p-dur-fast) var(--p-ease);
 }
 
 .adm-btn:hover:not(:disabled) {
@@ -331,6 +346,7 @@
 
 .adm-kpi-cell {
   position: relative;
+  overflow: hidden;
   padding: 22px 22px 20px;
   border-radius: var(--p-radius-card);
   background: var(--p-surface);
@@ -341,24 +357,70 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: transform var(--p-dur-base) var(--p-ease), border-color var(--p-dur-fast) ease;
+  transition:
+    transform var(--p-dur-base) var(--p-ease),
+    border-color var(--p-dur-fast) ease,
+    box-shadow var(--p-dur-base) var(--p-ease);
 }
 
-.adm-kpi-cell:hover {
-  transform: translateY(-2px);
-  border-color: var(--p-border-strong);
+.adm-kpi-cell > * {
+  position: relative;
+  z-index: 1;
 }
 
 .adm-kpi-cell::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 22px;
-  width: 34px;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 2px;
-  background: var(--p-accent);
-  border-radius: 0 0 2px 2px;
-  opacity: 0.55;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--p-accent) 28%,
+    var(--p-accent) 72%,
+    transparent 100%
+  );
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+  transition:
+    transform 0.36s var(--p-ease),
+    opacity 0.24s ease;
+}
+
+.adm-kpi-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    color-mix(in srgb, var(--p-accent) 6%, transparent) 50%,
+    transparent 76%
+  );
+  transform: translateX(-115%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.adm-kpi-cell:hover {
+  transform: translateY(-3px);
+  border-color: var(--p-border-strong);
+  box-shadow: var(--p-shadow-md);
+}
+
+.adm-kpi-cell:hover::before {
+  transform: scaleX(1);
+  opacity: 0.72;
+}
+
+.adm-kpi-cell:hover::after {
+  transform: translateX(115%);
+  transition: transform 0.65s var(--p-ease);
 }
 
 .adm-kpi-label {
@@ -368,6 +430,11 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--p-text-muted);
+  transition: color var(--p-dur-fast) ease;
+}
+
+.adm-kpi-cell:hover .adm-kpi-label {
+  color: var(--p-text-secondary);
 }
 
 .adm-kpi-value {
@@ -466,7 +533,6 @@
   height: 100%;
   border-radius: var(--p-radius-pill);
   background: var(--p-cta-bg);
-  transition: width 0.4s var(--p-ease);
 }
 
 .adm-bar-fill.is-done {

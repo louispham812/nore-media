@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 import BrandLogo from './BrandLogo.jsx';
 import PortalLangToggle from './PortalLangToggle.jsx';
@@ -44,9 +45,9 @@ export function AuthPortalShell({
   footerRightSlot,
   children,
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { theme, toggleTheme } = usePortalTheme();
-  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+  const shellId = useId();
 
   const resolvedCaption = panelCaption ?? t('auth.common.agencyPortal');
   const resolvedEyebrow = coverEyebrow ?? t('auth.common.eyebrowAgency');
@@ -65,75 +66,112 @@ export function AuthPortalShell({
   };
 
   return (
-    <div className="auth-shell" data-portal-theme={theme}>
-      <aside className="auth-cinema" aria-label={t('auth.common.showcaseAria')}>
-        <img className="auth-cinema-img" src={coverImage} alt="" aria-hidden="true" />
-        <div className="auth-cinema-scrim" aria-hidden="true" />
+    <MotionConfig reducedMotion="user">
+      <div className="auth-shell" data-portal-theme={theme}>
+        <aside className="auth-cinema" aria-label={t('auth.common.showcaseAria')}>
+          <motion.img
+            className="auth-cinema-img"
+            src={coverImage}
+            alt=""
+            aria-hidden="true"
+            initial={{ scale: 1.07, opacity: 0.72 }}
+            animate={{ scale: 1.01, opacity: 1 }}
+            transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+          />
+          <div className="auth-cinema-scrim" aria-hidden="true" />
 
-        <div className="auth-cinema-top">
-          <BrandLogo to="/" onDarkMedia size="lg" />
-        </div>
-
-        <div className="auth-cinema-bottom">
-          {resolvedEyebrow && <p className="auth-cinema-eyebrow">{resolvedEyebrow}</p>}
-          {resolvedHeadline && <h2 className="auth-cinema-headline">{resolvedHeadline}</h2>}
-          {resolvedCredit && <p className="auth-cinema-credit">{resolvedCredit}</p>}
-        </div>
-      </aside>
-
-      <div className="auth-panel">
-        <header className="auth-panel-top">
-          <span className="auth-panel-caption">{resolvedCaption}</span>
-          <div className="auth-panel-controls">
-            <PortalLangToggle />
-            <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
+          <div className="auth-cinema-top">
+            <BrandLogo to="/" onDarkMedia size="lg" />
           </div>
-        </header>
 
-        <main className="auth-stage">
-          <div className="auth-box">
-            <div className="auth-header">
-              <h1 className="auth-title">{title}</h1>
-              {subtitle && <p className="auth-subtitle">{subtitle}</p>}
+          <motion.div
+            className="auth-cinema-bottom"
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {resolvedEyebrow && <p className="auth-cinema-eyebrow">{resolvedEyebrow}</p>}
+            {resolvedHeadline && <h2 className="auth-cinema-headline">{resolvedHeadline}</h2>}
+            {resolvedCredit && <p className="auth-cinema-credit">{resolvedCredit}</p>}
+          </motion.div>
+        </aside>
+
+        <div className="auth-panel">
+          <header className="auth-panel-top">
+            <span className="auth-panel-caption">{resolvedCaption}</span>
+            <div className="auth-panel-controls">
+              <PortalLangToggle />
+              <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
             </div>
+          </header>
 
-            {roleTabs && (
-              <div className="auth-tabs" role="tablist" aria-label={t('auth.common.roleTabsAria')}>
-                {roleTabs.tabs.map((tab, idx) => {
-                  const isSelected = roleTabs.activeRole === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      className={`auth-tab${isSelected ? ' is-active' : ''}`}
-                      onClick={() => roleTabs.onChange(tab.id)}
-                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+          <main className="auth-stage">
+            <motion.div
+              className="auth-box"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={roleTabs?.activeRole || title}
+                  className="auth-header"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <h1 className="auth-title">{title}</h1>
+                  {subtitle && <p className="auth-subtitle">{subtitle}</p>}
+                </motion.div>
+              </AnimatePresence>
 
-            {children}
+              {roleTabs && (
+                <div className="auth-tabs" role="tablist" aria-label={t('auth.common.roleTabsAria')}>
+                  {roleTabs.tabs.map((tab, idx) => {
+                    const isSelected = roleTabs.activeRole === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        className={`auth-tab${isSelected ? ' is-active' : ''}`}
+                        onClick={() => roleTabs.onChange(tab.id)}
+                        onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      >
+                        {isSelected && (
+                          <motion.span
+                            layoutId={`auth-role-pill-${shellId}`}
+                            className="auth-tab-pill"
+                            transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="auth-tab-label">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-            <footer className="auth-footer">
-              <Link to={resolvedFooterLeft.to} className="auth-footer-link">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <line x1="19" y1="12" x2="5" y2="12" />
-                  <polyline points="12 19 5 12 12 5" />
-                </svg>
-                <span>{resolvedFooterLeft.label}</span>
-              </Link>
-              {footerRightSlot || <span>© {new Date().getFullYear()} NORE MEDIA</span>}
-            </footer>
-          </div>
-        </main>
+              {children}
+
+              <footer className="auth-footer">
+                <Link to={resolvedFooterLeft.to} className="auth-footer-link">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                  </svg>
+                  <span>{resolvedFooterLeft.label}</span>
+                </Link>
+                {footerRightSlot || <span>© {new Date().getFullYear()} NORE MEDIA</span>}
+              </footer>
+            </motion.div>
+          </main>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
 
@@ -280,21 +318,28 @@ export default function AuthLoginForm({
 
   return (
     <>
-      {bannerError && (
-        <div
-          ref={alertRef}
-          className="auth-alert"
-          role="alert"
-          tabIndex={-1}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <span>{bannerError}</span>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {bannerError && (
+          <motion.div
+            key="auth-alert"
+            ref={alertRef}
+            className="auth-alert"
+            role="alert"
+            tabIndex={-1}
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{bannerError}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <form className="auth-form" onSubmit={handleFormSubmit} noValidate>
         <div className="auth-field">
@@ -372,7 +417,12 @@ export default function AuthLoginForm({
           )}
         </div>
 
-        <button type="submit" className="auth-submit" disabled={loading}>
+        <motion.button
+          type="submit"
+          className="auth-submit"
+          disabled={loading}
+          whileTap={loading ? undefined : { scale: 0.985 }}
+        >
           {loading ? (
             <>
               <span className="auth-spinner" aria-hidden="true" />
@@ -381,7 +431,7 @@ export default function AuthLoginForm({
           ) : (
             <span>{submitLabel}</span>
           )}
-        </button>
+        </motion.button>
       </form>
     </>
   );

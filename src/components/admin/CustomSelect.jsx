@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const STATUS_COLORS = {
   'Đã thanh toán 100%': '#34d399',
@@ -183,11 +184,17 @@ export default function CustomSelect({
         </svg>
       </button>
 
-      {isOpen && (
-        <div
-          className={`adm-select-dropdown ${openUpwards ? 'open-up' : 'open-down'} ${alignRight ? 'align-right' : ''}`}
-          role="listbox"
-        >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="adm-select-dropdown"
+            className={`adm-select-dropdown ${openUpwards ? 'open-up' : 'open-down'} ${alignRight ? 'align-right' : ''}`}
+            role="listbox"
+            initial={{ opacity: 0, y: openUpwards ? 6 : -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: openUpwards ? 4 : -4, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
           {allowCustom && (
             <div className="adm-select-search">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -273,9 +280,10 @@ export default function CustomSelect({
                 </button>
               );
             })}
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

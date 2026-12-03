@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const FALLBACK_MONTH_NAMES = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
@@ -235,8 +236,16 @@ export default function DatePicker({
         </button>
       </div>
 
-      {isOpen && (
-        <div className={`adm-dp-popover ${direction === 'up' ? 'open-up' : 'open-down'}`}>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="adm-dp-popover"
+            className={`adm-dp-popover ${direction === 'up' ? 'open-up' : 'open-down'}`}
+            initial={{ opacity: 0, y: direction === 'up' ? 6 : -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: direction === 'up' ? 4 : -4, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
           <div className="adm-dp-header">
             <span className="adm-dp-title">
               {monthNames[viewMonth]} / {viewYear}
@@ -305,8 +314,9 @@ export default function DatePicker({
               {t('portal.datePicker.clear')}
             </button>
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

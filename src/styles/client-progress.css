@@ -121,10 +121,10 @@
   touch-action: manipulation;
   white-space: nowrap;
   transition:
-    border-color var(--p-dur-fast) ease,
-    color var(--p-dur-fast) ease,
-    background-color var(--p-dur-fast) ease,
-    transform var(--p-dur-fast) ease;
+    border-color var(--p-dur-fast) var(--p-ease),
+    color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
+    transform var(--p-dur-fast) var(--p-ease);
 }
 
 .cp-btn:hover:not(:disabled) {
@@ -269,7 +269,10 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: border-color var(--p-dur-fast) ease, background-color var(--p-dur-fast) ease;
+  transition:
+    border-color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
+    transform var(--p-dur-fast) var(--p-ease);
 }
 
 .cp-code-btn:hover {
@@ -368,7 +371,6 @@
   height: 100%;
   border-radius: var(--p-radius-pill);
   background: var(--p-cta-bg);
-  transition: width 0.55s var(--p-ease);
 }
 
 .cp-bar-fill.is-completed {
@@ -435,6 +437,10 @@
   -webkit-backdrop-filter: blur(14px);
   padding: 26px 28px;
   box-shadow: var(--p-shadow-sm);
+  transition:
+    background-color var(--p-dur-base) var(--p-ease),
+    border-color var(--p-dur-base) var(--p-ease),
+    box-shadow var(--p-dur-base) var(--p-ease);
 }
 
 .cp-card-head {
@@ -476,7 +482,10 @@
   border-radius: var(--p-radius-input);
   background: var(--p-surface-2);
   border: 1px solid var(--p-border);
-  transition: border-color var(--p-dur-fast) ease, background-color var(--p-dur-fast) ease;
+  transition:
+    border-color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
+    transform var(--p-dur-fast) var(--p-ease);
 }
 
 .cp-step.is-active {
@@ -678,9 +687,10 @@
   color: var(--p-text);
   text-decoration: none;
   transition:
-    border-color var(--p-dur-fast) ease,
-    background-color var(--p-dur-fast) ease,
-    transform var(--p-dur-fast) ease;
+    border-color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
+    transform var(--p-dur-fast) var(--p-ease),
+    box-shadow var(--p-dur-fast) var(--p-ease);
 }
 
 a.cp-dl-item:hover {

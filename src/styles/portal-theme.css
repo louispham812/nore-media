@@ -16,9 +16,10 @@
   --p-radius-input: 0.9rem;
   --p-radius-pill: 999px;
   --p-blur: 18px;
-  --p-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --p-dur-fast: 160ms;
-  --p-dur-base: 240ms;
+  --p-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --p-dur-fast: 180ms;
+  --p-dur-base: 280ms;
+  --p-dur-slow: 420ms;
 
   /* Semantic Surface & Ink (Dark Mode — Exact Homepage DNA) */
   --p-bg: #000000;
@@ -216,10 +217,10 @@
   touch-action: manipulation;
   white-space: nowrap;
   transition:
-    border-color var(--p-dur-fast) ease,
-    color var(--p-dur-fast) ease,
-    background-color var(--p-dur-fast) ease,
-    transform var(--p-dur-fast) ease;
+    border-color var(--p-dur-fast) var(--p-ease),
+    color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
+    transform var(--p-dur-fast) var(--p-ease);
 }
 
 .portal-theme-toggle:hover {
@@ -229,15 +230,25 @@
   transform: translateY(-1px);
 }
 
+.portal-theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
 .portal-theme-toggle svg {
   flex-shrink: 0;
 }
 
-/* Shared VI/EN Language Toggle Pill */
+/* Shared VI/EN Sliding Language Toggle Pill (matches homepage .lang-switch-pill) */
 .portal-lang-toggle {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
   align-items: center;
-  gap: 2px;
   height: 36px;
   padding: 3px;
   border-radius: var(--p-radius-pill);
@@ -246,10 +257,11 @@
   cursor: pointer;
   touch-action: manipulation;
   flex-shrink: 0;
+  isolation: isolate;
   transition:
-    border-color var(--p-dur-fast) ease,
-    background-color var(--p-dur-fast) ease,
-    transform var(--p-dur-fast) ease;
+    border-color var(--p-dur-fast) var(--p-ease),
+    background-color var(--p-dur-fast) var(--p-ease),
+    transform var(--p-dur-fast) var(--p-ease);
 }
 
 .portal-lang-toggle:hover {
@@ -258,24 +270,38 @@
   transform: translateY(-1px);
 }
 
+.portal-lang-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: var(--p-radius-pill);
+  background: var(--p-accent);
+  box-shadow: var(--p-shadow-sm);
+  z-index: 1;
+  pointer-events: none;
+}
+
 .portal-lang-toggle span {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
+  min-width: 30px;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 9px;
   border-radius: var(--p-radius-pill);
   font-family: var(--p-font);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--p-text-secondary);
-  transition: background-color var(--p-dur-fast) ease, color var(--p-dur-fast) ease;
+  transition: color var(--p-dur-fast) var(--p-ease);
 }
 
 .portal-lang-toggle span.is-active {
-  background: var(--p-accent);
   color: var(--p-cta-text);
 }
 
@@ -290,7 +316,7 @@
     padding: 0 10px;
   }
 
-  .portal-theme-toggle span {
+  .portal-theme-toggle > span:last-child {
     display: none;
   }
 }
