@@ -768,6 +768,42 @@
   color: var(--p-red);
 }
 
+.adm-badge.is-indigo {
+  background: var(--p-indigo-bg);
+  border-color: var(--p-indigo-border);
+  color: var(--p-indigo);
+}
+
+.adm-badge.is-sky {
+  background: var(--p-sky-bg);
+  border-color: var(--p-sky-border);
+  color: var(--p-sky);
+}
+
+.adm-badge.is-blue {
+  background: var(--p-blue-bg);
+  border-color: var(--p-blue-border);
+  color: var(--p-blue);
+}
+
+.adm-badge.is-purple {
+  background: var(--p-purple-bg);
+  border-color: var(--p-purple-border);
+  color: var(--p-purple);
+}
+
+.adm-badge.is-orange {
+  background: var(--p-orange-bg);
+  border-color: var(--p-orange-border);
+  color: var(--p-orange);
+}
+
+.adm-badge.is-teal {
+  background: var(--p-teal-bg);
+  border-color: var(--p-teal-border);
+  color: var(--p-teal);
+}
+
 /* PIN box & copy credential button */
 .adm-pin-box {
   display: inline-flex;

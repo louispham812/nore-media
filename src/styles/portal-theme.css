@@ -64,6 +64,24 @@
   --p-red: #f87171;
   --p-red-bg: rgba(248, 113, 113, 0.12);
   --p-red-border: rgba(248, 113, 113, 0.34);
+  --p-indigo: #818cf8;
+  --p-indigo-bg: rgba(129, 140, 248, 0.13);
+  --p-indigo-border: rgba(129, 140, 248, 0.34);
+  --p-sky: #38bdf8;
+  --p-sky-bg: rgba(56, 189, 248, 0.13);
+  --p-sky-border: rgba(56, 189, 248, 0.34);
+  --p-blue: #60a5fa;
+  --p-blue-bg: rgba(96, 165, 250, 0.13);
+  --p-blue-border: rgba(96, 165, 250, 0.36);
+  --p-purple: #c084fc;
+  --p-purple-bg: rgba(192, 132, 252, 0.13);
+  --p-purple-border: rgba(192, 132, 252, 0.34);
+  --p-orange: #fb923c;
+  --p-orange-bg: rgba(251, 146, 60, 0.13);
+  --p-orange-border: rgba(251, 146, 60, 0.34);
+  --p-teal: #2dd4bf;
+  --p-teal-bg: rgba(45, 212, 191, 0.13);
+  --p-teal-border: rgba(45, 212, 191, 0.34);
 
   /* Shadows */
   --p-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.32);
@@ -117,6 +135,24 @@
   --p-red: #b91c1c;
   --p-red-bg: rgba(185, 28, 28, 0.09);
   --p-red-border: rgba(185, 28, 28, 0.28);
+  --p-indigo: #4f46e5;
+  --p-indigo-bg: rgba(79, 70, 229, 0.09);
+  --p-indigo-border: rgba(79, 70, 229, 0.28);
+  --p-sky: #0284c7;
+  --p-sky-bg: rgba(2, 132, 199, 0.09);
+  --p-sky-border: rgba(2, 132, 199, 0.28);
+  --p-blue: #2563eb;
+  --p-blue-bg: rgba(37, 99, 235, 0.09);
+  --p-blue-border: rgba(37, 99, 235, 0.28);
+  --p-purple: #7c3aed;
+  --p-purple-bg: rgba(124, 58, 237, 0.09);
+  --p-purple-border: rgba(124, 58, 237, 0.28);
+  --p-orange: #c2410c;
+  --p-orange-bg: rgba(194, 65, 12, 0.09);
+  --p-orange-border: rgba(194, 65, 12, 0.28);
+  --p-teal: #0f766e;
+  --p-teal-bg: rgba(15, 118, 110, 0.09);
+  --p-teal-border: rgba(15, 118, 110, 0.28);
 
   --p-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05);
   --p-shadow-md: 0 16px 40px rgba(15, 23, 42, 0.08);

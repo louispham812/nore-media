@@ -277,8 +277,22 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   const getStageBadgeClass = (stage) => {
     const s = (stage || '').toLowerCase();
     if (s.includes('hoàn thành')) return 'is-done';
+    if (s.includes('chỉnh sửa') || s.includes('feedback')) return 'is-orange';
+    if (s.includes('hậu kỳ')) return 'is-purple';
+    if (s.includes('sản xuất')) return 'is-blue';
+    if (s.includes('tiền kỳ')) return 'is-sky';
     if (s.includes('đàm phán') || s.includes('chờ')) return 'is-warn';
+    if (s.includes('đề xuất') || s.includes('pitching')) return 'is-indigo';
     return '';
+  };
+
+  const getPaymentBadgeClass = (payment) => {
+    const p = (payment || '').toLowerCase();
+    if (p.includes('100%') || p.includes('đã thanh toán')) return 'is-done';
+    if (p.includes('70%')) return 'is-teal';
+    if (p.includes('50%') || p.includes('đặt cọc')) return 'is-warn';
+    if (p.includes('chờ tạm ứng') || p.includes('tạm ứng')) return 'is-orange';
+    return 'is-danger';
   };
 
   const progressStageFilterOptions = useMemo(() => [
@@ -1258,10 +1272,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                           </tr>
                         ) : (
                           filteredProjects.map((p) => {
-                            const paymentLower = (p.paymentStatus || '').toLowerCase();
-                            const isPaid = paymentLower.includes('đã thanh toán');
-                            const isDeposit = paymentLower.includes('50%') || paymentLower.includes('cọc');
-                            const paymentBadgeClass = isPaid ? 'is-done' : isDeposit ? 'is-warn' : 'is-danger';
+                            const paymentBadgeClass = getPaymentBadgeClass(p.paymentStatus);
                             return (
                               <tr key={p.id}>
                                 <td>
@@ -1353,10 +1364,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       </div>
                     ) : (
                       filteredProjects.map((p) => {
-                        const paymentLower = (p.paymentStatus || '').toLowerCase();
-                        const isPaid = paymentLower.includes('đã thanh toán');
-                        const isDeposit = paymentLower.includes('50%') || paymentLower.includes('cọc');
-                        const paymentBadgeClass = isPaid ? 'is-done' : isDeposit ? 'is-warn' : 'is-danger';
+                        const paymentBadgeClass = getPaymentBadgeClass(p.paymentStatus);
                         return (
                           <div key={p.id} className="adm-mcard">
                             <div className="adm-mcard-top">

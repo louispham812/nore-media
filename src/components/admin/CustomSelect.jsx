@@ -3,26 +3,44 @@ import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const STATUS_COLORS = {
-  'Đã thanh toán 100%': '#34d399',
-  'Đã đặt cọc 50%': '#fbbf24',
-  'Chưa thanh toán': '#f87171',
-  'Hoàn thành': '#34d399',
-  'Hậu kỳ': '#94a3b8',
-  'Đang sản xuất': 'var(--p-accent)',
-  'Tiền kỳ': '#94a3b8',
-  'Đang đàm phán': '#fbbf24',
-  'Đề xuất / Pitching': '#94a3b8',
-  all: '#94a3b8',
+  // Payment statuses
+  'Chưa thanh toán': 'var(--p-red)',
+  'Chờ tạm ứng': 'var(--p-orange)',
+  'Đã đặt cọc 50%': 'var(--p-amber)',
+  'Đã tạm ứng 50%': 'var(--p-amber)',
+  'Đã đặt cọc 70%': 'var(--p-teal)',
+  'Đã tạm ứng 70%': 'var(--p-teal)',
+  'Đã thanh toán 100%': 'var(--p-green)',
+  // Production stages
+  'Đề xuất / Pitching': 'var(--p-indigo)',
+  'Đang đàm phán': 'var(--p-amber)',
+  'Tiền kỳ': 'var(--p-sky)',
+  'Đang sản xuất': 'var(--p-blue)',
+  'Hậu kỳ': 'var(--p-purple)',
+  'Chỉnh sửa / Feedback': 'var(--p-orange)',
+  'Hoàn thành': 'var(--p-green)',
+  all: 'var(--p-text-muted)',
 };
 
 function getStatusColor(val) {
   if (!val) return null;
   if (STATUS_COLORS[val]) return STATUS_COLORS[val];
   const lower = String(val).toLowerCase();
-  if (lower.includes('100%') || lower.includes('hoàn thành')) return '#34d399';
-  if (lower.includes('50%') || lower.includes('đàm phán')) return '#fbbf24';
-  if (lower.includes('chưa')) return '#f87171';
-  return '#94a3b8';
+  // Payment fallbacks
+  if (lower.includes('100%') || lower.includes('đã thanh toán')) return 'var(--p-green)';
+  if (lower.includes('70%')) return 'var(--p-teal)';
+  if (lower.includes('50%') || lower.includes('đặt cọc')) return 'var(--p-amber)';
+  if (lower.includes('chờ tạm ứng') || lower.includes('tạm ứng')) return 'var(--p-orange)';
+  if (lower.includes('chưa')) return 'var(--p-red)';
+  // Stage fallbacks
+  if (lower.includes('hoàn thành')) return 'var(--p-green)';
+  if (lower.includes('chỉnh sửa') || lower.includes('feedback')) return 'var(--p-orange)';
+  if (lower.includes('hậu kỳ')) return 'var(--p-purple)';
+  if (lower.includes('sản xuất')) return 'var(--p-blue)';
+  if (lower.includes('tiền kỳ')) return 'var(--p-sky)';
+  if (lower.includes('đàm phán')) return 'var(--p-amber)';
+  if (lower.includes('đề xuất') || lower.includes('pitching')) return 'var(--p-indigo)';
+  return 'var(--p-text-muted)';
 }
 
 export default function CustomSelect({
