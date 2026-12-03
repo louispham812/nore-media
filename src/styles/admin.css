@@ -804,6 +804,53 @@
   color: var(--p-teal);
 }
 
+/* Clean borderless payment indicator paired under contract value */
+.adm-pay-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--p-text-secondary);
+  white-space: nowrap;
+}
+
+.adm-pay-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.adm-pay-note.is-done {
+  color: var(--p-green);
+}
+
+.adm-pay-note.is-teal {
+  color: var(--p-teal);
+}
+
+.adm-pay-note.is-warn {
+  color: var(--p-amber);
+}
+
+.adm-pay-note.is-orange {
+  color: var(--p-orange);
+}
+
+.adm-pay-note.is-danger {
+  color: var(--p-red);
+}
+
+.adm-mcard-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
 /* PIN box & copy credential button */
 .adm-pin-box {
   display: inline-flex;

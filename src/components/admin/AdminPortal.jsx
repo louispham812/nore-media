@@ -1252,17 +1252,18 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <table className="adm-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '28%' }}>{t('portal.admin.colProjectClient')}</th>
-                          <th style={{ width: '22%' }}>{t('portal.admin.colServiceAssignee')}</th>
-                          <th style={{ width: '20%' }}>{t('portal.admin.colStatus')}</th>
-                          <th style={{ width: '15%' }}>{t('portal.admin.colTimeline')}</th>
-                          <th style={{ width: '15%', textAlign: 'right' }}>{t('portal.admin.colValue')}</th>
+                          <th style={{ width: '26%' }}>{t('portal.admin.colProjectClient')}</th>
+                          <th style={{ width: '20%' }}>{t('portal.admin.colServiceAssignee')}</th>
+                          <th style={{ width: '16%' }}>{t('portal.admin.colStage')}</th>
+                          <th style={{ width: '13%' }}>{t('portal.admin.colTimeline')}</th>
+                          <th style={{ width: '16%', textAlign: 'right' }}>{t('portal.admin.colValuePayment')}</th>
+                          <th style={{ width: '9%', textAlign: 'right' }}>{t('portal.admin.colActions')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredProjects.length === 0 ? (
                           <tr>
-                            <td colSpan={5}>
+                            <td colSpan={6}>
                               <div className="adm-empty">
                                 {projects.length === 0
                                   ? t('portal.admin.noProjectsData')
@@ -1295,16 +1296,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                 </td>
 
                                 <td>
-                                  <div className="adm-badge-stack">
-                                    <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>
-                                      <span className="adm-badge-dot" />
-                                      {translateStage(p.stage)}
-                                    </span>
-                                    <span className={`adm-badge ${paymentBadgeClass}`}>
-                                      <span className="adm-badge-dot" />
-                                      {translatePayment(p.paymentStatus)}
-                                    </span>
-                                  </div>
+                                  <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>
+                                    <span className="adm-badge-dot" />
+                                    {translateStage(p.stage)}
+                                  </span>
                                 </td>
 
                                 <td>
@@ -1315,35 +1310,42 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                 </td>
 
                                 <td style={{ textAlign: 'right' }}>
-                                  <div className="adm-cell-stack" style={{ alignItems: 'flex-end', gap: '0.45rem' }}>
+                                  <div className="adm-cell-stack" style={{ alignItems: 'flex-end', gap: '4px' }}>
                                     <span className="adm-amount">{p.value}</span>
-                                    <div className="adm-actions">
-                                      <button
-                                        type="button"
-                                        className="adm-icon-btn"
-                                        onClick={(e) => handleOpenEditModal(p, e)}
-                                        title={t('portal.admin.editProjectTitle')}
-                                      >
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                        </svg>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="adm-icon-btn is-danger"
-                                        onClick={() => {
-                                          setProjectToDelete(p);
-                                          setDeleteConfirmOpen(true);
-                                        }}
-                                        title={t('portal.admin.deleteProjectTitle')}
-                                      >
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                          <polyline points="3 6 5 6 21 6" />
-                                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                        </svg>
-                                      </button>
-                                    </div>
+                                    <span className={`adm-pay-note ${paymentBadgeClass}`}>
+                                      <span className="adm-pay-dot" />
+                                      {translatePayment(p.paymentStatus)}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                <td style={{ textAlign: 'right' }}>
+                                  <div className="adm-actions">
+                                    <button
+                                      type="button"
+                                      className="adm-icon-btn"
+                                      onClick={(e) => handleOpenEditModal(p, e)}
+                                      title={t('portal.admin.editProjectTitle')}
+                                    >
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                      </svg>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="adm-icon-btn is-danger"
+                                      onClick={() => {
+                                        setProjectToDelete(p);
+                                        setDeleteConfirmOpen(true);
+                                      }}
+                                      title={t('portal.admin.deleteProjectTitle')}
+                                    >
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <polyline points="3 6 5 6 21 6" />
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                      </svg>
+                                    </button>
                                   </div>
                                 </td>
                               </tr>
@@ -1369,10 +1371,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                           <div key={p.id} className="adm-mcard">
                             <div className="adm-mcard-top">
                               <span className="adm-code">#{p.id}</span>
-                              <div className="adm-links">
-                                <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>{translateStage(p.stage)}</span>
-                                <span className={`adm-badge ${paymentBadgeClass}`}>{translatePayment(p.paymentStatus)}</span>
-                              </div>
+                              <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>
+                                <span className="adm-badge-dot" />
+                                {translateStage(p.stage)}
+                              </span>
                             </div>
                             <div className="adm-mcard-title">{p.name}</div>
                             <div className="adm-sub">
@@ -1384,7 +1386,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                               <span>{p.startDate || '—'} → {p.dueDate || '—'}</span>
                             </div>
                             <div className="adm-mcard-foot">
-                              <span className="adm-amount">{p.value}</span>
+                              <div className="adm-mcard-value">
+                                <span className="adm-amount">{p.value}</span>
+                                <span className={`adm-pay-note ${paymentBadgeClass}`}>
+                                  <span className="adm-pay-dot" />
+                                  {translatePayment(p.paymentStatus)}
+                                </span>
+                              </div>
                               <div className="adm-actions">
                                 <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditModal(p, e)} title={t('portal.admin.editShort')}>
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
