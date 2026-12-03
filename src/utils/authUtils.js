@@ -53,7 +53,8 @@ export function sanitizeExternalUrl(rawUrl) {
 /**
  * Safely parses fetch responses even when proxies return HTML (502/504) or plain text (429).
  */
-export async function parseApiResponse(res) {
+export async function parseApiResponse(res, { lang = 'vi' } = {}) {
+  const isEn = String(lang).toLowerCase().startsWith('en');
   const text = await res.text();
   let data = null;
 
@@ -67,13 +68,13 @@ export async function parseApiResponse(res) {
 
   if (!res.ok) {
     const fallbackError = res.status === 429
-      ? 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.'
-      : `Lỗi máy chủ (${res.status}). Vui lòng thử lại.`;
+      ? (isEn ? 'Too many attempts. Please try again in a few minutes.' : 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.')
+      : (isEn ? `Server error (${res.status}). Please try again.` : `Lỗi máy chủ (${res.status}). Vui lòng thử lại.`);
     throw new Error(data?.error || fallbackError);
   }
 
   if (text && data === null) {
-    throw new Error('Phản hồi từ máy chủ không đúng định dạng.');
+    throw new Error(isEn ? 'Unexpected response format from server.' : 'Phản hồi từ máy chủ không đúng định dạng.');
   }
 
   return data ?? {};
@@ -83,20 +84,21 @@ export async function parseApiResponse(res) {
  * Validates login form inputs and returns field-level messages plus a summary message.
  */
 export function validateLoginFields(identifier, password, labels = {}) {
-  const idLabel = labels.identifierLabel || 'Mã Dự Án / Email';
-  const pwdLabel = labels.passwordLabel || 'Mật khẩu / Mã PIN';
+  const isEn = String(labels.lang || 'vi').toLowerCase().startsWith('en');
+  const idLabel = labels.identifierLabel || (isEn ? 'Project Code / Email' : 'Mã Dự Án / Email');
+  const pwdLabel = labels.passwordLabel || (isEn ? 'Password / PIN' : 'Mật khẩu / Mã PIN');
 
   const cleanId = typeof identifier === 'string' ? identifier.trim() : '';
   const hasPassword = typeof password === 'string' && password.trim().length > 0;
 
-  const idError = cleanId ? '' : `Vui lòng nhập ${idLabel}.`;
-  const pwdError = hasPassword ? '' : `Vui lòng nhập ${pwdLabel}.`;
+  const idError = cleanId ? '' : (isEn ? `Please enter ${idLabel}.` : `Vui lòng nhập ${idLabel}.`);
+  const pwdError = hasPassword ? '' : (isEn ? `Please enter ${pwdLabel}.` : `Vui lòng nhập ${pwdLabel}.`);
   const valid = !idError && !pwdError;
 
   const summary = valid
     ? ''
     : !cleanId && !hasPassword
-      ? `Vui lòng nhập đầy đủ ${idLabel} và ${pwdLabel}.`
+      ? (isEn ? `Please enter both ${idLabel} and ${pwdLabel}.` : `Vui lòng nhập đầy đủ ${idLabel} và ${pwdLabel}.`)
       : idError || pwdError;
 
   return {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 import BrandLogo from './BrandLogo.jsx';
 import PortalThemeToggle from './PortalThemeToggle.jsx';
@@ -32,17 +33,29 @@ function EyeIcon({ open }) {
 export function AuthPortalShell({
   title,
   subtitle,
-  panelCaption = 'Cổng Studio',
+  panelCaption,
   coverImage = DEFAULT_COVER_IMAGE,
-  coverEyebrow = 'NORE STUDIO · PRODUCTION HOUSE',
-  coverHeadline = 'Kể chuyện thương hiệu bằng hình ảnh chuẩn mực.',
-  coverCredit = 'La Siesta Premium Saigon — Brand Photography by NORE MEDIA',
+  coverEyebrow,
+  coverHeadline,
+  coverCredit,
   roleTabs,
-  footerLeft = { to: '/', label: 'Về trang chủ' },
+  footerLeft,
   footerRightSlot,
   children,
 }) {
+  const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = usePortalTheme();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+
+  const resolvedCaption = panelCaption ?? t('auth.common.agencyPortal');
+  const resolvedEyebrow = coverEyebrow ?? t('auth.common.eyebrowAgency');
+  const resolvedHeadline = coverHeadline ?? t('auth.login.coverHeadline');
+  const resolvedCredit = coverCredit ?? t('auth.login.coverCredit');
+  const resolvedFooterLeft = footerLeft ?? { to: '/', label: t('auth.common.backHome') };
+
+  const handleToggleLang = () => {
+    i18n.changeLanguage(currentLang === 'vi' ? 'en' : 'vi');
+  };
 
   const handleTabKeyDown = (e, idx) => {
     if (!roleTabs?.tabs?.length) return;
@@ -56,7 +69,7 @@ export function AuthPortalShell({
 
   return (
     <div className="auth-shell" data-portal-theme={theme}>
-      <aside className="auth-cinema" aria-label="Tác phẩm NORE MEDIA">
+      <aside className="auth-cinema" aria-label={t('auth.common.showcaseAria')}>
         <img className="auth-cinema-img" src={coverImage} alt="" aria-hidden="true" />
         <div className="auth-cinema-scrim" aria-hidden="true" />
 
@@ -65,16 +78,28 @@ export function AuthPortalShell({
         </div>
 
         <div className="auth-cinema-bottom">
-          {coverEyebrow && <p className="auth-cinema-eyebrow">{coverEyebrow}</p>}
-          {coverHeadline && <h2 className="auth-cinema-headline">{coverHeadline}</h2>}
-          {coverCredit && <p className="auth-cinema-credit">{coverCredit}</p>}
+          {resolvedEyebrow && <p className="auth-cinema-eyebrow">{resolvedEyebrow}</p>}
+          {resolvedHeadline && <h2 className="auth-cinema-headline">{resolvedHeadline}</h2>}
+          {resolvedCredit && <p className="auth-cinema-credit">{resolvedCredit}</p>}
         </div>
       </aside>
 
       <div className="auth-panel">
         <header className="auth-panel-top">
-          <span className="auth-panel-caption">{panelCaption}</span>
-          <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
+          <span className="auth-panel-caption">{resolvedCaption}</span>
+          <div className="auth-panel-controls">
+            <button
+              type="button"
+              className="auth-lang-toggle"
+              onClick={handleToggleLang}
+              aria-label={t('auth.common.langSwitchAria')}
+              title={t('auth.common.langSwitchAria')}
+            >
+              <span className={currentLang === 'vi' ? 'is-active' : ''}>VI</span>
+              <span className={currentLang === 'en' ? 'is-active' : ''}>EN</span>
+            </button>
+            <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
+          </div>
         </header>
 
         <main className="auth-stage">
@@ -85,7 +110,7 @@ export function AuthPortalShell({
             </div>
 
             {roleTabs && (
-              <div className="auth-tabs" role="tablist" aria-label="Chọn loại tài khoản đăng nhập">
+              <div className="auth-tabs" role="tablist" aria-label={t('auth.common.roleTabsAria')}>
                 {roleTabs.tabs.map((tab, idx) => {
                   const isSelected = roleTabs.activeRole === tab.id;
                   return (
@@ -108,12 +133,12 @@ export function AuthPortalShell({
             {children}
 
             <footer className="auth-footer">
-              <Link to={footerLeft.to} className="auth-footer-link">
+              <Link to={resolvedFooterLeft.to} className="auth-footer-link">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <line x1="19" y1="12" x2="5" y2="12" />
                   <polyline points="12 19 5 12 12 5" />
                 </svg>
-                <span>{footerLeft.label}</span>
+                <span>{resolvedFooterLeft.label}</span>
               </Link>
               {footerRightSlot || <span>© {new Date().getFullYear()} NORE MEDIA</span>}
             </footer>
@@ -147,7 +172,7 @@ export default function AuthLoginForm({
   passwordMaxLength,
   passwordAutoComplete = 'current-password',
   submitLabel,
-  loadingLabel = 'Đang xác thực...',
+  loadingLabel,
   loading = false,
   externalError = '',
   externalErrorKey = 0,
@@ -156,6 +181,10 @@ export default function AuthLoginForm({
   passwordInputRef,
   resetValidationKey = 0,
 }) {
+  const { t, i18n } = useTranslation();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+  const resolvedLoadingLabel = loadingLabel || t('auth.common.verifying');
+
   const autoId = useId();
   const resolvedIdentifierId = identifierId || `${autoId}-identifier`;
   const resolvedPasswordId = passwordId || `${autoId}-password`;
@@ -184,7 +213,7 @@ export default function AuthLoginForm({
   useEffect(() => {
     setFieldErrors({ identifier: '', password: '' });
     setClientError('');
-  }, [resetValidationKey]);
+  }, [resetValidationKey, currentLang]);
 
   useEffect(() => {
     if (externalError && !loading) {
@@ -198,6 +227,7 @@ export default function AuthLoginForm({
     const check = validateLoginFields(nextIdentifier, nextPassword, {
       identifierLabel,
       passwordLabel,
+      lang: currentLang,
     });
     setFieldErrors((prev) => ({ ...prev, [field]: check.errors[field] }));
   };
@@ -208,7 +238,7 @@ export default function AuthLoginForm({
     setClientError('');
     onClearExternalError?.();
     if (fieldErrors.identifier) {
-      const check = validateLoginFields(nextVal, password, { identifierLabel, passwordLabel });
+      const check = validateLoginFields(nextVal, password, { identifierLabel, passwordLabel, lang: currentLang });
       if (!check.errors.identifier) {
         setFieldErrors((prev) => ({ ...prev, identifier: '' }));
       }
@@ -221,7 +251,7 @@ export default function AuthLoginForm({
     setClientError('');
     onClearExternalError?.();
     if (fieldErrors.password) {
-      const check = validateLoginFields(identifier, nextVal, { identifierLabel, passwordLabel });
+      const check = validateLoginFields(identifier, nextVal, { identifierLabel, passwordLabel, lang: currentLang });
       if (!check.errors.password) {
         setFieldErrors((prev) => ({ ...prev, password: '' }));
       }
@@ -235,6 +265,7 @@ export default function AuthLoginForm({
     const check = validateLoginFields(identifier, password, {
       identifierLabel,
       passwordLabel,
+      lang: currentLang,
     });
 
     if (!check.valid) {
@@ -256,8 +287,8 @@ export default function AuthLoginForm({
   };
 
   const toggleLabel = showPassword
-    ? `Ẩn ${passwordLabel.toLowerCase()}`
-    : `Hiện ${passwordLabel.toLowerCase()}`;
+    ? t('auth.common.hidePassword', { label: passwordLabel.toLowerCase() })
+    : t('auth.common.showPassword', { label: passwordLabel.toLowerCase() });
 
   return (
     <>
@@ -357,7 +388,7 @@ export default function AuthLoginForm({
           {loading ? (
             <>
               <span className="auth-spinner" aria-hidden="true" />
-              <span>{loadingLabel}</span>
+              <span>{resolvedLoadingLabel}</span>
             </>
           ) : (
             <span>{submitLabel}</span>

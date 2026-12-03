@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import AuthLoginForm, { AuthPortalShell } from '../components/auth/AuthLoginForm.jsx';
 import { setAuthSession, useAuth } from '../hooks/useAdminAuth.js';
 import { parseApiResponse, sanitizeRedirectPath } from '../utils/authUtils.js';
-
-const ROLE_TABS = [
-  { id: 'client', label: 'Khách hàng' },
-  { id: 'admin', label: 'Quản trị viên' },
-];
 
 function getClientRedirect(rawRedirect) {
   const safe = sanitizeRedirectPath(rawRedirect, '/tien-do');
@@ -15,6 +11,9 @@ function getClientRedirect(rawRedirect) {
 }
 
 export default function LoginPage() {
+  const { t, i18n } = useTranslation();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+
   const [loginRole, setLoginRole] = useState('client');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -30,8 +29,8 @@ export default function LoginPage() {
   const { isAuthenticated, isAdmin, isClient, token, logout } = useAuth();
 
   useEffect(() => {
-    document.title = 'Đăng Nhập | NORE MEDIA';
-  }, []);
+    document.title = t('auth.login.pageTitle');
+  }, [t, currentLang]);
 
   // Pre-fill identifier and focus PIN if deep-link has ?code=
   useEffect(() => {
@@ -88,7 +87,7 @@ export default function LoginPage() {
         body: JSON.stringify({ identifier: identifier.trim(), password }),
       });
 
-      const data = await parseApiResponse(res);
+      const data = await parseApiResponse(res, { lang: currentLang });
 
       if (data.role === 'admin') {
         setAuthSession({ role: 'admin', token: data.token });
@@ -101,10 +100,10 @@ export default function LoginPage() {
         });
         navigate(getClientRedirect(redirectPath), { replace: true });
       } else {
-        throw new Error('Loại tài khoản không xác định.');
+        throw new Error(t('auth.common.unknownRole'));
       }
     } catch (err) {
-      setError(err.message || 'Đã có lỗi xảy ra khi kết nối máy chủ.');
+      setError(err.message || t('auth.common.serverConnectError'));
       setErrorKey((prev) => prev + 1);
     } finally {
       setLoading(false);
@@ -112,6 +111,10 @@ export default function LoginPage() {
   };
 
   const isClientTab = loginRole === 'client';
+  const roleTabs = [
+    { id: 'client', label: t('auth.common.clientTab') },
+    { id: 'admin', label: t('auth.common.adminTab') },
+  ];
 
   const handleRoleTabChange = (nextRole) => {
     setLoginRole(nextRole);
@@ -121,21 +124,21 @@ export default function LoginPage() {
 
   return (
     <AuthPortalShell
-      title="Đăng nhập"
+      title={t('auth.login.title')}
       subtitle={
         isClientTab
-          ? 'Nhập Mã dự án và mã PIN 6 số để theo dõi tiến độ sản xuất.'
-          : 'Sử dụng email quản trị để truy cập không gian điều hành.'
+          ? t('auth.login.subtitleClient')
+          : t('auth.login.subtitleAdmin')
       }
-      panelCaption={isClientTab ? 'Client Dossier' : 'Studio Workspace'}
+      panelCaption={isClientTab ? t('auth.common.clientPortal') : t('auth.common.adminPortal')}
       coverImage="https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Brand/01_KhachSan_Resort_PortHospitality/01_Lasiesta_Saigon_WineCellar_Dining_large.webp"
-      coverEyebrow="NORE STUDIO · PRODUCTION HOUSE"
-      coverHeadline="Kể chuyện thương hiệu bằng hình ảnh chuẩn mực."
-      coverCredit="La Siesta Premium Saigon — Brand Photography by NORE MEDIA"
+      coverEyebrow={t('auth.common.eyebrowAgency')}
+      coverHeadline={t('auth.login.coverHeadline')}
+      coverCredit={t('auth.login.coverCredit')}
       roleTabs={{
         activeRole: loginRole,
         onChange: handleRoleTabChange,
-        tabs: ROLE_TABS,
+        tabs: roleTabs,
       }}
     >
       <AuthLoginForm
@@ -145,14 +148,14 @@ export default function LoginPage() {
         onIdentifierChange={setIdentifier}
         password={password}
         onPasswordChange={setPassword}
-        identifierLabel={isClientTab ? 'Mã dự án hoặc Email' : 'Email quản trị'}
-        identifierHint={isClientTab ? 'VD: NR-001' : undefined}
+        identifierLabel={isClientTab ? t('auth.login.identifierClient') : t('auth.login.identifierAdmin')}
+        identifierHint={isClientTab ? t('auth.common.hintProjectCode') : undefined}
         identifierPlaceholder={isClientTab ? 'NR-001' : 'admin@noreagency.com'}
         identifierInputMode={isClientTab ? 'text' : 'email'}
-        passwordLabel={isClientTab ? 'Mã PIN hoặc Mật khẩu' : 'Mật khẩu'}
-        passwordHint={isClientTab ? '6 chữ số' : undefined}
-        passwordPlaceholder={isClientTab ? '••••••' : 'Nhập mật khẩu'}
-        submitLabel={isClientTab ? 'Tiếp tục' : 'Đăng nhập'}
+        passwordLabel={isClientTab ? t('auth.login.passwordClient') : t('auth.login.passwordAdmin')}
+        passwordHint={isClientTab ? t('auth.common.hintPin') : undefined}
+        passwordPlaceholder={isClientTab ? '••••••' : t('auth.common.passwordPlaceholder')}
+        submitLabel={isClientTab ? t('auth.login.submitClient') : t('auth.login.submitAdmin')}
         loading={loading}
         externalError={error}
         externalErrorKey={errorKey}

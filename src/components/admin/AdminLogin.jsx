@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import AuthLoginForm, { AuthPortalShell } from '../auth/AuthLoginForm.jsx';
 import { setAuthSession } from '../../hooks/useAdminAuth.js';
 import { parseApiResponse } from '../../utils/authUtils.js';
 
-const ROLE_TABS = [
-  { id: 'client', label: 'Khách hàng' },
-  { id: 'admin', label: 'Quản trị viên' },
-];
-
 export default function AdminLogin({ onLoginSuccess }) {
+  const { t, i18n } = useTranslation();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+
   const [loginRole, setLoginRole] = useState('admin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,6 +19,10 @@ export default function AdminLogin({ onLoginSuccess }) {
   const navigate = useNavigate();
 
   const isAdminTab = loginRole === 'admin';
+  const roleTabs = [
+    { id: 'client', label: t('auth.common.clientTab') },
+    { id: 'admin', label: t('auth.common.adminTab') },
+  ];
 
   const handleRoleChange = (nextRole) => {
     if (nextRole === loginRole) return;
@@ -40,7 +43,7 @@ export default function AdminLogin({ onLoginSuccess }) {
         body: JSON.stringify({ identifier: email.trim(), password }),
       });
 
-      const data = await parseApiResponse(res);
+      const data = await parseApiResponse(res, { lang: currentLang });
 
       setAuthSession({
         role: data.role,
@@ -53,10 +56,10 @@ export default function AdminLogin({ onLoginSuccess }) {
       } else if (data.role === 'client') {
         navigate('/tien-do', { replace: true });
       } else {
-        throw new Error('Loại tài khoản không xác định.');
+        throw new Error(t('auth.common.unknownRole'));
       }
     } catch (err) {
-      setError(err.message || 'Đã có lỗi xảy ra khi kết nối máy chủ.');
+      setError(err.message || t('auth.common.serverConnectError'));
       setErrorKey((prev) => prev + 1);
     } finally {
       setLoading(false);
@@ -65,21 +68,21 @@ export default function AdminLogin({ onLoginSuccess }) {
 
   return (
     <AuthPortalShell
-      title={isAdminTab ? 'Đăng nhập quản trị' : 'Tra cứu tiến độ dự án'}
+      title={isAdminTab ? t('auth.adminLogin.titleAdmin') : t('auth.adminLogin.titleClient')}
       subtitle={
         isAdminTab
-          ? 'Nhập tài khoản quản trị NORE MEDIA để mở không gian điều hành.'
-          : 'Nhập mã dự án và mã PIN 6 số để xem hồ sơ sản xuất.'
+          ? t('auth.adminLogin.subtitleAdmin')
+          : t('auth.adminLogin.subtitleClient')
       }
-      panelCaption={isAdminTab ? 'Executive Desk' : 'Client Dossier'}
+      panelCaption={isAdminTab ? t('auth.common.adminPortal') : t('auth.common.clientPortal')}
       coverImage="https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Product/02_AmThuc_NhaHang_FB/01_Ussina77_Wagyu_SkyDining_large.webp"
-      coverEyebrow="NORE STUDIO · EXECUTIVE DESK"
-      coverHeadline="Điều hành sản xuất, khách hàng và lịch trình trên một dòng chảy tinh gọn."
-      coverCredit="Ussina Aging Beef & Bar — Culinary Campaign by NORE MEDIA"
+      coverEyebrow={isAdminTab ? t('auth.common.eyebrowAdmin') : t('auth.common.eyebrowProgress')}
+      coverHeadline={t('auth.adminLogin.coverHeadline')}
+      coverCredit={t('auth.adminLogin.coverCredit')}
       roleTabs={{
         activeRole: loginRole,
         onChange: handleRoleChange,
-        tabs: ROLE_TABS,
+        tabs: roleTabs,
       }}
     >
       <AuthLoginForm
@@ -89,17 +92,17 @@ export default function AdminLogin({ onLoginSuccess }) {
         onIdentifierChange={setEmail}
         password={password}
         onPasswordChange={setPassword}
-        identifierLabel={isAdminTab ? 'Email quản trị' : 'Mã dự án'}
-        identifierHint={!isAdminTab ? 'VD: NR-001' : undefined}
+        identifierLabel={isAdminTab ? t('auth.adminLogin.identifierAdmin') : t('auth.adminLogin.identifierClient')}
+        identifierHint={!isAdminTab ? t('auth.common.hintProjectCode') : undefined}
         identifierPlaceholder={isAdminTab ? 'admin@noreagency.com' : 'NR-001'}
         identifierInputMode={isAdminTab ? 'email' : 'text'}
         autoUppercaseIdentifier={!isAdminTab}
-        passwordLabel={isAdminTab ? 'Mật khẩu' : 'Mã PIN'}
-        passwordHint={!isAdminTab ? '6 chữ số' : undefined}
-        passwordPlaceholder={isAdminTab ? 'Nhập mật khẩu' : '••••••'}
+        passwordLabel={isAdminTab ? t('auth.adminLogin.passwordAdmin') : t('auth.adminLogin.passwordClient')}
+        passwordHint={!isAdminTab ? t('auth.common.hintPin') : undefined}
+        passwordPlaceholder={isAdminTab ? t('auth.common.passwordPlaceholder') : '••••••'}
         passwordInputMode={isAdminTab ? undefined : 'numeric'}
         passwordMaxLength={isAdminTab ? undefined : 12}
-        submitLabel={isAdminTab ? 'Đăng nhập' : 'Xem tiến độ'}
+        submitLabel={isAdminTab ? t('auth.adminLogin.submitAdmin') : t('auth.adminLogin.submitClient')}
         loading={loading}
         externalError={error}
         externalErrorKey={errorKey}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   CLIENT_TOKEN_KEY,
   ADMIN_TOKEN_KEY,
@@ -26,11 +27,6 @@ import '../styles/client-progress.css';
 
 const DOSSIER_COVER_IMAGE =
   'https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Product/01_BaoBi_BanhTrungThu_LeMeridien/01_LeMeridien_Mooncake_ArchesWaterReflection_large.webp';
-
-const ROLE_TABS = [
-  { id: 'client', label: 'Khách hàng' },
-  { id: 'admin', label: 'Quản trị viên' },
-];
 
 function formatTime(dateObj) {
   if (!dateObj) return '';
@@ -59,6 +55,9 @@ function formatDateTime(isoString) {
 }
 
 export default function ClientProgressPage() {
+  const { t, i18n } = useTranslation();
+  const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
+
   const navigate = useNavigate();
   const { logout, isAdmin } = useAuth();
   const { theme, toggleTheme } = usePortalTheme();
@@ -91,7 +90,10 @@ export default function ClientProgressPage() {
   const [lastFetchedAt, setLastFetchedAt] = useState(null);
 
   useEffect(() => {
-    document.title = 'Tiến Độ Dự Án | NORE MEDIA';
+    document.title = t('auth.progressGateway.pageTitle');
+  }, [t, currentLang]);
+
+  useEffect(() => {
     const queryCode = extractProjectCodeFromQuery(window.location.search);
     if (queryCode) {
       setProjectCodeInput(queryCode);
@@ -189,7 +191,7 @@ export default function ClientProgressPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: cleanCode, password: cleanPin }),
       });
-      const data = await parseApiResponse(res);
+      const data = await parseApiResponse(res, { lang: currentLang });
 
       setAuthSession({
         role: data.role,
@@ -206,10 +208,10 @@ export default function ClientProgressPage() {
         setAuthToken(data.token);
         setNeedsProjectCode(false);
       } else {
-        throw new Error('Phiên đăng nhập không hợp lệ.');
+        throw new Error(t('auth.common.invalidSession'));
       }
     } catch (err) {
-      setAuthError(err.message || 'Lỗi khi xác thực mã PIN.');
+      setAuthError(err.message || t('auth.common.pinVerifyError'));
       setAuthErrorKey((prev) => prev + 1);
     } finally {
       setAuthLoading(false);
@@ -220,7 +222,7 @@ export default function ClientProgressPage() {
     e.preventDefault();
     const cleanCode = adminLookupInput.trim().toUpperCase();
     if (!cleanCode) {
-      setAdminLookupError('Vui lòng nhập Mã Dự Án (VD: NR-001).');
+      setAdminLookupError(t('auth.progressGateway.previewEmptyError'));
       return;
     }
     setAdminLookupError('');
@@ -281,6 +283,10 @@ export default function ClientProgressPage() {
 
   if (!authToken) {
     const isClientGatewayTab = gatewayRole === 'client';
+    const roleTabs = [
+      { id: 'client', label: t('auth.common.clientTab') },
+      { id: 'admin', label: t('auth.common.adminTab') },
+    ];
     const handleGatewayRoleChange = (nextRole) => {
       if (nextRole === gatewayRole) return;
       setGatewayRole(nextRole);
@@ -292,25 +298,25 @@ export default function ClientProgressPage() {
 
     return (
       <AuthPortalShell
-        title={isClientGatewayTab ? 'Tra cứu tiến độ dự án' : 'Đăng nhập quản trị'}
+        title={isClientGatewayTab ? t('auth.progressGateway.titleClient') : t('auth.progressGateway.titleAdmin')}
         subtitle={
           isClientGatewayTab
-            ? 'Nhập mã dự án và mã PIN 6 số để mở hồ sơ sản xuất.'
-            : 'Đăng nhập bằng email quản trị NORE MEDIA.'
+            ? t('auth.progressGateway.subtitleClient')
+            : t('auth.progressGateway.subtitleAdmin')
         }
-        panelCaption={isClientGatewayTab ? 'Client Dossier' : 'Studio Workspace'}
+        panelCaption={isClientGatewayTab ? t('auth.common.clientPortal') : t('auth.common.adminPortal')}
         coverImage={DOSSIER_COVER_IMAGE}
-        coverEyebrow="NORE STUDIO · CLIENT DOSSIER"
-        coverHeadline="Theo dõi từng cột mốc sản xuất theo thời gian thực."
-        coverCredit="Le Méridien Saigon — Luxury Packaging Photography by NORE MEDIA"
+        coverEyebrow={isClientGatewayTab ? t('auth.common.eyebrowProgress') : t('auth.common.eyebrowAdmin')}
+        coverHeadline={t('auth.progressGateway.coverHeadline')}
+        coverCredit={t('auth.progressGateway.coverCredit')}
         roleTabs={{
           activeRole: gatewayRole,
           onChange: handleGatewayRoleChange,
-          tabs: ROLE_TABS,
+          tabs: roleTabs,
         }}
         footerRightSlot={
           <Link to="/admin" className="auth-footer-link">
-            Trang quản trị →
+            {t('auth.common.adminLink')}
           </Link>
         }
       >
@@ -321,17 +327,17 @@ export default function ClientProgressPage() {
           onIdentifierChange={setProjectCodeInput}
           password={pinInput}
           onPasswordChange={setPinInput}
-          identifierLabel={isClientGatewayTab ? 'Mã dự án' : 'Email quản trị'}
-          identifierHint={isClientGatewayTab ? 'VD: NR-001' : undefined}
+          identifierLabel={isClientGatewayTab ? t('auth.progressGateway.identifierClient') : t('auth.progressGateway.identifierAdmin')}
+          identifierHint={isClientGatewayTab ? t('auth.common.hintProjectCode') : undefined}
           identifierPlaceholder={isClientGatewayTab ? 'NR-001' : 'admin@noreagency.com'}
           identifierInputMode={isClientGatewayTab ? 'text' : 'email'}
           autoUppercaseIdentifier={isClientGatewayTab}
-          passwordLabel={isClientGatewayTab ? 'Mã PIN bảo mật' : 'Mật khẩu'}
-          passwordHint={isClientGatewayTab ? '6 chữ số' : undefined}
-          passwordPlaceholder={isClientGatewayTab ? '••••••' : 'Nhập mật khẩu'}
+          passwordLabel={isClientGatewayTab ? t('auth.progressGateway.passwordClient') : t('auth.progressGateway.passwordAdmin')}
+          passwordHint={isClientGatewayTab ? t('auth.common.hintPin') : undefined}
+          passwordPlaceholder={isClientGatewayTab ? '••••••' : t('auth.common.passwordPlaceholder')}
           passwordInputMode={isClientGatewayTab ? 'numeric' : undefined}
           passwordMaxLength={isClientGatewayTab ? 12 : undefined}
-          submitLabel={isClientGatewayTab ? 'Xem tiến độ' : 'Đăng nhập'}
+          submitLabel={isClientGatewayTab ? t('auth.progressGateway.submitClient') : t('auth.progressGateway.submitAdmin')}
           loading={authLoading}
           externalError={authError}
           externalErrorKey={authErrorKey}
@@ -347,17 +353,17 @@ export default function ClientProgressPage() {
   if (needsProjectCode && !project) {
     return (
       <AuthPortalShell
-        title="Chọn dự án cần xem"
-        subtitle="Nhập mã dự án (VD: NR-001) để xem giao diện tiến độ khách hàng."
-        panelCaption="Admin Preview"
+        title={t('auth.progressGateway.previewTitle')}
+        subtitle={t('auth.progressGateway.previewSubtitle')}
+        panelCaption={t('auth.common.adminPreview')}
         coverImage={DOSSIER_COVER_IMAGE}
-        coverEyebrow="NORE STUDIO · CLIENT DOSSIER"
-        coverHeadline="Xem trước hồ sơ bàn giao dưới góc nhìn khách hàng."
-        coverCredit="Le Méridien Saigon — Luxury Packaging Photography by NORE MEDIA"
-        footerLeft={{ to: '/admin', label: 'Về Admin' }}
+        coverEyebrow={t('auth.common.eyebrowProgress')}
+        coverHeadline={t('auth.progressGateway.previewHeadline')}
+        coverCredit={t('auth.progressGateway.coverCredit')}
+        footerLeft={{ to: '/admin', label: t('auth.common.backAdmin') }}
         footerRightSlot={
           <button type="button" className="auth-footer-btn" onClick={handleLogout}>
-            Đăng xuất
+            {t('auth.common.logout')}
           </button>
         }
       >
@@ -375,8 +381,8 @@ export default function ClientProgressPage() {
         <form onSubmit={handleAdminLookupSubmit} className="auth-form" noValidate>
           <div className="auth-field">
             <label htmlFor="admin-lookup-code" className="auth-label-row">
-              <span>Mã dự án</span>
-              <span className="auth-label-hint">VD: NR-001</span>
+              <span>{t('auth.progressGateway.identifierClient')}</span>
+              <span className="auth-label-hint">{t('auth.common.hintProjectCode')}</span>
             </label>
             <div className={`auth-input-wrap${adminLookupError ? ' is-invalid' : ''}`}>
               <input
@@ -397,7 +403,7 @@ export default function ClientProgressPage() {
             </div>
           </div>
           <button type="submit" className="auth-submit">
-            <span>Xem tiến độ dự án</span>
+            <span>{t('auth.progressGateway.previewSubmit')}</span>
           </button>
         </form>
       </AuthPortalShell>
@@ -486,7 +492,7 @@ export default function ClientProgressPage() {
               className="cp-btn"
               onClick={() => fetchProgress(true)}
               disabled={refreshing}
-              title="Làm mới dữ liệu từ Studio"
+              title="Làm mới dữ liệu từ NORE MEDIA"
             >
               <svg
                 width="14"
@@ -541,7 +547,7 @@ export default function ClientProgressPage() {
                 <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
               <span>
-                Dự án đã qua hạn bàn giao dự kiến ({project.dueDate}). Đội ngũ studio đang ưu tiên hoàn thiện nghiệm thu sớm nhất.
+                Dự án đã qua hạn bàn giao dự kiến ({project.dueDate}). Đội ngũ NORE MEDIA đang ưu tiên hoàn thiện nghiệm thu sớm nhất.
               </span>
             </div>
           </div>
@@ -609,7 +615,7 @@ export default function ClientProgressPage() {
               </div>
               <div className="cp-meta-cell">
                 <span className="cp-meta-label">Phụ trách</span>
-                <span className="cp-meta-value">{project.assignee || 'NORE Studio'}</span>
+                <span className="cp-meta-value">{project.assignee || 'NORE MEDIA'}</span>
               </div>
               <div className="cp-meta-cell">
                 <span className="cp-meta-label">Thời gian</span>
@@ -626,7 +632,7 @@ export default function ClientProgressPage() {
                 ) : nextMilestone ? (
                   <>Mốc tiếp theo: <strong>{nextMilestone.title}</strong></>
                 ) : (
-                  'Đang đồng bộ kế hoạch mốc công việc từ studio.'
+                  'Đang đồng bộ kế hoạch mốc công việc từ NORE MEDIA.'
                 )}
               </span>
               {studioUpdatedTimeFormatted && (
@@ -815,13 +821,13 @@ export default function ClientProgressPage() {
 
             <section className="cp-card">
               <div className="cp-card-head">
-                <h2 className="cp-card-title">Ghi chú từ Studio</h2>
+                <h2 className="cp-card-title">Ghi chú từ NORE MEDIA</h2>
               </div>
 
               <div className="cp-note-box">
                 {project.notes
                   ? project.notes
-                  : 'Chưa có ghi chú mới từ studio. Thông tin cập nhật sẽ hiển thị tại đây.'}
+                  : 'Chưa có ghi chú mới từ NORE MEDIA. Thông tin cập nhật sẽ hiển thị tại đây.'}
               </div>
 
               <div className="cp-support">

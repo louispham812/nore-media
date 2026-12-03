@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 
 function SunIcon() {
@@ -28,11 +29,12 @@ function MoonIcon() {
  * Accessible Sáng/Tối theme switcher shared across Auth, /tien-do, and AdminPortal.
  */
 export default function PortalThemeToggle({ theme: controlledTheme, onToggle, className = '' }) {
+  const { t } = useTranslation();
   const hookState = usePortalTheme({ syncDocument: false });
   const activeTheme = controlledTheme ?? hookState.theme;
   const handleToggle = onToggle ?? hookState.toggleTheme;
   const isLight = activeTheme === 'light';
-  const targetLabel = isLight ? 'Chuyển sang giao diện Tối' : 'Chuyển sang giao diện Sáng';
+  const targetLabel = isLight ? t('auth.common.switchToDark') : t('auth.common.switchToLight');
 
   return (
     <button
@@ -45,7 +47,7 @@ export default function PortalThemeToggle({ theme: controlledTheme, onToggle, cl
       data-testid="portal-theme-toggle"
     >
       {isLight ? <MoonIcon /> : <SunIcon />}
-      <span>{isLight ? 'Tối' : 'Sáng'}</span>
+      <span>{isLight ? t('auth.common.themeDark') : t('auth.common.themeLight')}</span>
     </button>
   );
 }

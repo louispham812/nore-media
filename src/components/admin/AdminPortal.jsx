@@ -200,7 +200,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       `• Đường dẫn tra cứu: ${trackingUrl}\n` +
       `• Mã Dự Án: ${item.projectCode}\n` +
       `• Mã PIN: ${item.pin}\n\n` +
-      `Quý khách truy cập liên kết trên (đã tự động điền Mã Dự Án), chỉ cần nhập Mã PIN để xem tiến độ mới nhất từ studio.`;
+      `Quý khách truy cập liên kết trên (đã tự động điền Mã Dự Án), chỉ cần nhập Mã PIN để xem tiến độ mới nhất từ NORE MEDIA.`;
 
     try {
       if (navigator?.clipboard?.writeText) {
@@ -830,7 +830,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       <header className="adm-header">
         <div className="adm-header-top">
           <div className="adm-header-inner">
-            <BrandLogo to="/admin" section="Studio Admin" title="Không gian điều hành NORE MEDIA" />
+            <BrandLogo to="/admin" section="Agency Admin" title="Không gian điều hành NORE MEDIA" />
 
             <div className="adm-header-actions">
               <button
