@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Routes,
   Route,
@@ -8,14 +8,23 @@ import {
 } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { Plyr } from "plyr-react";
-import "plyr/dist/plyr.css";
 import videoData from "./data/videos.json";
 import photographyData from "./data/photography.json";
-import AdminPage from "./pages/AdminPage.jsx";
-import LoginPage from "./pages/LoginPage.jsx";
-import ClientProgressPage from "./pages/ClientProgressPage.jsx";
-import { useAuth, useAdminAuth } from "./hooks/useAdminAuth.js";
+import { useAuth } from "./hooks/useAdminAuth.js";
+import { updatePageMeta } from "./utils/seo.js";
+
+const VideoCard = lazy(() => import("./components/VideoPlayer.jsx"));
+const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
+const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
+const ClientProgressPage = lazy(() => import("./pages/ClientProgressPage.jsx"));
+
+function PortalRouteFallback() {
+  return (
+    <div className="app-route-fallback" role="status" aria-label="Đang tải trang">
+      <div className="app-route-spinner" />
+    </div>
+  );
+}
 
 const navItems = [
   { path: "/", key: "home" },
@@ -655,7 +664,7 @@ function HomePage() {
               </div>
             </div>
             <div className="hero-media">
-              <img src="/logo.png" alt="NORE MEDIA" />
+              <img src="/logo.png" alt="NORE MEDIA" fetchPriority="high" />
             </div>
           </div>
         </section>
@@ -725,6 +734,8 @@ function HomePage() {
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={activeFilter === tab.id}
                   className={`home-filter-btn${activeFilter === tab.id ? " active" : ""}`}
                   onClick={() => {
                     setActiveFilter(tab.id);
@@ -1465,44 +1476,6 @@ function GalleryContent() {
   );
 }
 
-const VIDEO_BASE_URL = "https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev";
-
-function VideoCard({ src, vertical = false, eager = false }) {
-  const fullSrc = src.startsWith("http") ? src : `${VIDEO_BASE_URL}${src}`;
-  const posterSrc = src.startsWith("http") ? undefined : `${fullSrc}.jpg`;
-
-  const plyrOptions = {
-    controls: [
-      "play-large",
-      "play",
-      "progress",
-      "current-time",
-      "mute",
-      "volume",
-      "fullscreen",
-      "settings",
-    ],
-    settings: ["speed"],
-    hideControls: true,
-    fullscreen: { enabled: true, fallback: true, iosNative: true },
-  };
-
-  return (
-    <article
-      className={`card video-card${vertical ? " video-card-vertical" : ""} not-played`}
-    >
-      <Plyr
-        source={{
-          type: "video",
-          sources: [{ src: fullSrc, type: "video/mp4" }],
-          poster: posterSrc,
-        }}
-        options={plyrOptions}
-      />
-    </article>
-  );
-}
-
 const categoryIcons = {
   tvc: (
     <svg
@@ -1710,29 +1683,31 @@ function VideoContent() {
                     })}
                   </p>
 
-                  {activeCategory.projects.map((project, pIdx) => {
-                    const isVertical = activeCategory.isVertical;
-                    const isGrid = project.videos.length > 1;
-                    let containerClass = "video-featured";
-                    if (isVertical)
-                      containerClass = "video-grid video-grid-vertical";
-                    else if (isGrid) containerClass = "video-grid";
+                  <Suspense fallback={<PortalRouteFallback />}>
+                    {activeCategory.projects.map((project, pIdx) => {
+                      const isVertical = activeCategory.isVertical;
+                      const isGrid = project.videos.length > 1;
+                      let containerClass = "video-featured";
+                      if (isVertical)
+                        containerClass = "video-grid video-grid-vertical";
+                      else if (isGrid) containerClass = "video-grid";
 
-                    return (
-                      <div key={pIdx}>
-                        <h3 className="video-project-title">{project.title}</h3>
-                        <div className={containerClass}>
-                          {project.videos.map((src, vIdx) => (
-                            <VideoCard
-                              key={vIdx}
-                              src={encodeURI(src)}
-                              vertical={isVertical}
-                            />
-                          ))}
+                      return (
+                        <div key={pIdx}>
+                          <h3 className="video-project-title">{project.title}</h3>
+                          <div className={containerClass}>
+                            {project.videos.map((src, vIdx) => (
+                              <VideoCard
+                                key={vIdx}
+                                src={encodeURI(src)}
+                                vertical={isVertical}
+                              />
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </Suspense>
                 </div>
               </motion.div>
             )}
@@ -2095,11 +2070,19 @@ function ContactPage() {
               </div>
               <div>
                 <strong>{t("contact.hotline")}</strong>
-                <p>093 599 71 74</p>
+                <p>
+                  <a href="tel:+84935997174" className="contact-meta-link">
+                    093 599 71 74
+                  </a>
+                </p>
               </div>
               <div>
                 <strong>{t("contact.emailLabel")}</strong>
-                <p>admin@noreagency.com</p>
+                <p>
+                  <a href="mailto:admin@noreagency.com" className="contact-meta-link">
+                    admin@noreagency.com
+                  </a>
+                </p>
               </div>
             </div>
             <div className="social-links contact-social">
@@ -2218,15 +2201,44 @@ export default function App() {
 
   useEffect(() => {
     if (location.pathname.startsWith('/admin')) {
-      document.title = "Admin Portal | NORE MEDIA";
+      updatePageMeta({
+        title: "Admin Portal | NORE MEDIA",
+        description: "Hệ thống quản trị nội bộ NORE MEDIA.",
+        canonicalPath: "/admin",
+        noindex: true,
+      });
       return;
     }
-    if (location.pathname === '/login' || location.pathname === '/tien-do') {
+    if (location.pathname === '/login') {
+      updatePageMeta({
+        title: "Đăng Nhập | NORE MEDIA",
+        description: "Cổng đăng nhập dành cho Khách hàng và Quản trị viên NORE MEDIA.",
+        canonicalPath: "/login",
+        noindex: true,
+      });
       return;
     }
-    const titleKey = activePage === "not-found" ? "notFound" : activePage;
-    document.title = t(`site.pageTitles.${titleKey}`, {
-      defaultValue: "NORE MEDIA",
+    if (location.pathname === '/tien-do') {
+      updatePageMeta({
+        title: "Tiến Độ Dự Án | NORE MEDIA",
+        description: "Cổng theo dõi tiến độ sản xuất dự án dành cho khách hàng NORE MEDIA.",
+        canonicalPath: "/tien-do",
+        noindex: true,
+      });
+      return;
+    }
+    const metaKey = activePage === "not-found" ? "notFound" : activePage;
+    const isNotFound = activePage === "not-found";
+    const canonicalPath = location.pathname === "/index" ? "/" : location.pathname;
+    updatePageMeta({
+      title: t(`site.pageTitles.${metaKey}`, {
+        defaultValue: "NORE MEDIA",
+      }),
+      description: t(`site.pageDescriptions.${metaKey}`, {
+        defaultValue: "NORE MEDIA - Dịch vụ sáng tạo hình ảnh, video và truyền thông số.",
+      }),
+      canonicalPath,
+      noindex: isNotFound,
     });
   }, [activePage, location.pathname, t, i18n.language]);
 
@@ -2270,26 +2282,32 @@ export default function App() {
 
   if (location.pathname.startsWith('/admin')) {
     return (
-      <Routes>
-        <Route path="/admin" element={<AdminPage />} />
-        <Route path="/admin/*" element={<AdminPage />} />
-      </Routes>
+      <Suspense fallback={<PortalRouteFallback />}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/*" element={<AdminPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   if (location.pathname === '/login') {
     return (
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-      </Routes>
+      <Suspense fallback={<PortalRouteFallback />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   if (location.pathname === '/tien-do') {
     return (
-      <Routes>
-        <Route path="/tien-do" element={<ClientProgressPage />} />
-      </Routes>
+      <Suspense fallback={<PortalRouteFallback />}>
+        <Routes>
+          <Route path="/tien-do" element={<ClientProgressPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 

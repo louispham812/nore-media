@@ -1,19 +1,8 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef, useEffect, useMemo } from 'react';
 
 const MONTH_NAMES = [
-  'Tháng 1',
-  'Tháng 2',
-  'Tháng 3',
-  'Tháng 4',
-  'Tháng 5',
-  'Tháng 6',
-  'Tháng 7',
-  'Tháng 8',
-  'Tháng 9',
-  'Tháng 10',
-  'Tháng 11',
-  'Tháng 12',
+  'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+  'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
 ];
 
 const DAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -23,7 +12,6 @@ function parseDate(str) {
   const s = str.trim();
   if (!s || s === '—' || s === '-') return null;
 
-  // DD/MM/YYYY
   if (s.includes('/')) {
     const parts = s.split('/');
     if (parts.length === 3) {
@@ -36,7 +24,6 @@ function parseDate(str) {
     }
   }
 
-  // YYYY-MM-DD
   if (s.includes('-')) {
     const parts = s.split('-');
     if (parts.length === 3) {
@@ -85,7 +72,6 @@ export default function DatePicker({
   const [viewYear, setViewYear] = useState(() => initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialDate.getMonth());
 
-  // Update view when value changes and popover opens
   useEffect(() => {
     if (isOpen) {
       const d = parseDate(value) || new Date();
@@ -94,7 +80,6 @@ export default function DatePicker({
     }
   }, [isOpen, value]);
 
-  // Click outside to close
   useEffect(() => {
     if (!isOpen) return;
 
@@ -148,8 +133,7 @@ export default function DatePicker({
   };
 
   const handleSelectToday = () => {
-    const today = new Date();
-    onChange?.(formatDate(today));
+    onChange?.(formatDate(new Date()));
     setIsOpen(false);
   };
 
@@ -158,16 +142,13 @@ export default function DatePicker({
     setIsOpen(false);
   };
 
-  // Generate calendar days
   const calendarDays = useMemo(() => {
     const daysInCurrent = new Date(viewYear, viewMonth + 1, 0).getDate();
     const daysInPrev = new Date(viewYear, viewMonth, 0).getDate();
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
-    const startOffset = (firstDay + 6) % 7; // Monday = 0
+    const startOffset = (firstDay + 6) % 7;
 
     const days = [];
-
-    // Prev month padding
     for (let i = startOffset - 1; i >= 0; i--) {
       days.push({
         day: daysInPrev - i,
@@ -176,8 +157,6 @@ export default function DatePicker({
         isCurrentMonth: false,
       });
     }
-
-    // Current month
     for (let i = 1; i <= daysInCurrent; i++) {
       days.push({
         day: i,
@@ -186,8 +165,6 @@ export default function DatePicker({
         isCurrentMonth: true,
       });
     }
-
-    // Next month padding
     const remaining = (7 - (days.length % 7)) % 7;
     for (let i = 1; i <= remaining; i++) {
       days.push({
@@ -197,7 +174,6 @@ export default function DatePicker({
         isCurrentMonth: false,
       });
     }
-
     return days;
   }, [viewYear, viewMonth]);
 
@@ -207,14 +183,13 @@ export default function DatePicker({
   return (
     <div
       ref={containerRef}
-      className={`admin-datepicker-wrapper ${className}`}
+      className={`adm-dp-wrap ${className}`}
       style={{ position: 'relative', zIndex: isOpen ? 60 : 1 }}
     >
-      {/* Trigger Input with Calendar Icon */}
-      <div className="admin-datepicker-trigger-wrap">
+      <div className="adm-dp-trigger">
         <input
           type="text"
-          className="admin-modal-input admin-datepicker-input"
+          className="adm-input adm-dp-input"
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
@@ -225,25 +200,25 @@ export default function DatePicker({
         {value && !disabled && (
           <button
             type="button"
-            className="admin-datepicker-clear-btn"
+            className="adm-dp-clear"
             onClick={(e) => {
               e.stopPropagation();
               handleClear();
             }}
-            title="Xóa ngày đã chọn"
+            title="Xóa ngày"
           >
-            ✕
+            ×
           </button>
         )}
 
         <button
           type="button"
-          className="admin-datepicker-cal-btn"
+          className="adm-dp-cal-btn"
           onClick={() => !disabled && setIsOpen((prev) => !prev)}
-          title="Mở lịch chọn ngày"
+          title="Mở lịch"
           disabled={disabled}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
             <line x1="16" y1="2" x2="16" y2="6" />
             <line x1="8" y1="2" x2="8" y2="6" />
@@ -252,95 +227,78 @@ export default function DatePicker({
         </button>
       </div>
 
-      {/* Calendar Popover */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            className={`admin-datepicker-popover ${direction === 'up' ? 'open-up' : 'open-down'}`}
-            initial={{ opacity: 0, y: direction === 'up' ? 8 : -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: direction === 'up' ? 6 : -6, scale: 0.97 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {/* Calendar Header */}
-            <div className="admin-calendar-header">
-              <span className="admin-calendar-title">
-                {MONTH_NAMES[viewMonth]} / {viewYear}
+      {isOpen && (
+        <div className={`adm-dp-popover ${direction === 'up' ? 'open-up' : 'open-down'}`}>
+          <div className="adm-dp-header">
+            <span className="adm-dp-title">
+              {MONTH_NAMES[viewMonth]} / {viewYear}
+            </span>
+
+            <div className="adm-dp-nav">
+              <button
+                type="button"
+                className="adm-dp-nav-btn"
+                onClick={handlePrevMonth}
+                title="Tháng trước"
+                aria-label="Tháng trước"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="adm-dp-nav-btn"
+                onClick={handleNextMonth}
+                title="Tháng sau"
+                aria-label="Tháng sau"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div className="adm-dp-weekdays">
+            {DAY_NAMES.map((d) => (
+              <span key={d} className="adm-dp-weekday">
+                {d}
               </span>
+            ))}
+          </div>
 
-              <div className="admin-calendar-nav-btns">
+          <div className="adm-dp-grid">
+            {calendarDays.map((dObj, idx) => {
+              const cellDate = new Date(dObj.year, dObj.month, dObj.day);
+              const isSelected = selectedDateObj && isSameDay(cellDate, selectedDateObj);
+              const isToday = isSameDay(cellDate, todayObj);
+
+              return (
                 <button
+                  key={`${dObj.year}-${dObj.month}-${dObj.day}-${idx}`}
                   type="button"
-                  className="admin-calendar-nav-btn"
-                  onClick={handlePrevMonth}
-                  title="Tháng trước"
+                  className={`adm-dp-day ${!dObj.isCurrentMonth ? 'other-month' : ''} ${
+                    isToday ? 'today' : ''
+                  } ${isSelected ? 'selected' : ''}`}
+                  onClick={() => handleSelectDay(dObj)}
                 >
-                  ◀
+                  {dObj.day}
                 </button>
-                <button
-                  type="button"
-                  className="admin-calendar-nav-btn"
-                  onClick={handleNextMonth}
-                  title="Tháng sau"
-                >
-                  ▶
-                </button>
-              </div>
-            </div>
+              );
+            })}
+          </div>
 
-            {/* Weekdays */}
-            <div className="admin-calendar-weekdays">
-              {DAY_NAMES.map((d) => (
-                <span key={d} className="admin-calendar-weekday">
-                  {d}
-                </span>
-              ))}
-            </div>
-
-            {/* Days Grid */}
-            <div className="admin-calendar-grid">
-              {calendarDays.map((dObj, idx) => {
-                const cellDate = new Date(dObj.year, dObj.month, dObj.day);
-                const isSelected = selectedDateObj && isSameDay(cellDate, selectedDateObj);
-                const isToday = isSameDay(cellDate, todayObj);
-
-                return (
-                  <button
-                    key={`${dObj.year}-${dObj.month}-${dObj.day}-${idx}`}
-                    type="button"
-                    className={`admin-calendar-day ${!dObj.isCurrentMonth ? 'other-month' : ''} ${
-                      isToday ? 'today' : ''
-                    } ${isSelected ? 'selected' : ''}`}
-                    onClick={() => handleSelectDay(dObj)}
-                  >
-                    {dObj.day}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Quick Actions Footer */}
-            <div className="admin-calendar-footer">
-              <button
-                type="button"
-                className="admin-calendar-quick-btn"
-                onClick={handleSelectToday}
-              >
-                Hôm nay
-              </button>
-
-              <button
-                type="button"
-                className="admin-calendar-quick-btn"
-                onClick={handleClear}
-                style={{ color: 'var(--portal-danger-strong)' }}
-              >
-                Xóa ngày
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <div className="adm-dp-footer">
+            <button type="button" className="adm-dp-quick" onClick={handleSelectToday}>
+              Hôm nay
+            </button>
+            <button type="button" className="adm-dp-quick is-danger" onClick={handleClear}>
+              Xóa ngày
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

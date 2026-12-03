@@ -1,8 +1,8 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import CustomSelect from './CustomSelect.jsx';
 import DatePicker from './DatePicker.jsx';
+import BrandLogo from '../auth/BrandLogo.jsx';
 import PortalThemeToggle from '../auth/PortalThemeToggle.jsx';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
 import {
@@ -25,8 +25,11 @@ function generateRandomPin() {
 function formatTime(isoString) {
   if (!isoString) return '';
   try {
-    const d = new Date(isoString);
-    return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return new Date(isoString).toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
   } catch {
     return '';
   }
@@ -35,8 +38,7 @@ function formatTime(isoString) {
 function formatDateTime(isoString) {
   if (!isoString) return '';
   try {
-    const d = new Date(isoString);
-    return d.toLocaleString('vi-VN', {
+    return new Date(isoString).toLocaleString('vi-VN', {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',
@@ -50,7 +52,7 @@ function formatDateTime(isoString) {
 
 function parseCurrencyNumber(str) {
   if (!str) return 0;
-  const num = parseInt(str.replace(/[^\d]/g, ''), 10);
+  const num = parseInt(String(str).replace(/[^\d]/g, ''), 10);
   return isNaN(num) ? 0 : num;
 }
 
@@ -93,32 +95,32 @@ const DEFAULT_PROGRESS_MILESTONES = [
   { id: 'm-6', title: 'Duyệt bản Master & Bàn giao', status: 'pending' },
 ];
 
-export default function AdminPortal({ admin, data, loading, refreshing, onRefresh, onLogout, token }) {
+export default function AdminPortal({ admin, data, loading, refreshing, globalError, onRefresh, onLogout, token }) {
   const { theme, toggleTheme } = usePortalTheme();
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'projects' | 'form_submissions' | 'project_progress'
+  const [activeTab, setActiveTab] = useState('dashboard');
 
-  // Search & Filters for Projects
+  // Projects filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStage, setSelectedStage] = useState('all');
   const [selectedPayment, setSelectedPayment] = useState('all');
 
-  // Search for Form Submissions
+  // Leads search
   const [formSearchQuery, setFormSearchQuery] = useState('');
 
-  // Progress Tab States
+  // Progress filters & PIN visibility
   const [progressSearchQuery, setProgressSearchQuery] = useState('');
   const [progressSelectedStage, setProgressSelectedStage] = useState('all');
   const [visiblePins, setVisiblePins] = useState(new Set());
   const [copiedPinCode, setCopiedPinCode] = useState(null);
 
-  // Focus restore & modal dialog refs
+  // Focus & Modal refs
   const lastTriggerElementRef = useRef(null);
   const projectModalRef = useRef(null);
   const progressModalRef = useRef(null);
 
-  // Modal State (Add / Edit Project Progress)
+  // Progress Modal
   const [progressModalOpen, setProgressModalOpen] = useState(false);
-  const [progressModalMode, setProgressModalMode] = useState('add'); // 'add' | 'edit'
+  const [progressModalMode, setProgressModalMode] = useState('add');
   const [progressFormData, setProgressFormData] = useState({
     id: '',
     projectCode: '',
@@ -140,14 +142,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   const [progressSaving, setProgressSaving] = useState(false);
   const [progressFormError, setProgressFormError] = useState('');
 
-  // Delete Confirm for Project Progress
+  // Delete Progress Confirm
   const [deleteProgressConfirmOpen, setDeleteProgressConfirmOpen] = useState(false);
   const [progressToDelete, setProgressToDelete] = useState(null);
   const [deletingProgress, setDeletingProgress] = useState(false);
 
-  // Modal State (Add / Edit Project)
+  // Project Modal
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState('add'); // 'add' | 'edit'
+  const [modalMode, setModalMode] = useState('add');
   const [formData, setFormData] = useState({
     id: '',
     name: '',
@@ -164,19 +166,16 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   const [formSaving, setFormSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Delete Confirm Dialog State
+  // Delete Project Confirm
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // Toast Notification State
+  // Toast
   const [toast, setToast] = useState(null);
-
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
-    setTimeout(() => {
-      setToast(null);
-    }, 3500);
+    setTimeout(() => setToast(null), 3500);
   }, []);
 
   const dashboard = data?.dashboard || { kpis: [], revenueByGenre: [], stageDistribution: [] };
@@ -194,15 +193,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   };
 
   const handleCopyClientCredentials = async (item) => {
-    const origin = window.location.origin;
-    const trackingUrl = `${origin}/tien-do?code=${encodeURIComponent(item.projectCode)}`;
+    const trackingUrl = `${window.location.origin}/tien-do?code=${encodeURIComponent(item.projectCode)}`;
     const text = `NORE MEDIA — THÔNG TIN THEO DÕI TIẾN ĐỘ DỰ ÁN\n` +
       `• Dự án: ${item.projectName}\n` +
       `• Khách hàng / Brand: ${item.clientBrand || 'Quý khách'}\n` +
       `• Đường dẫn tra cứu: ${trackingUrl}\n` +
       `• Mã Dự Án: ${item.projectCode}\n` +
       `• Mã PIN: ${item.pin}\n\n` +
-      `Quý khách truy cập liên kết trên (đã tự động điền Mã Dự Án), chỉ cần nhập Mã PIN để xem tiến độ cập nhật mới nhất từ studio.`;
+      `Quý khách truy cập liên kết trên (đã tự động điền Mã Dự Án), chỉ cần nhập Mã PIN để xem tiến độ mới nhất từ studio.`;
 
     try {
       if (navigator?.clipboard?.writeText) {
@@ -219,18 +217,17 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
       setTimeout(() => {
         setCopiedPinCode((prev) => (prev === item.projectCode ? null : prev));
       }, 2500);
-      showToast(`Đã sao chép thông tin đăng nhập (${item.projectCode})!`, 'success');
-    } catch (err) {
-      console.warn('Clipboard copy error:', err);
-      showToast('Không thể sao chép vào bộ nhớ tạm. Vui lòng cấp quyền thao tác.', 'error');
+      showToast(`Đã sao chép thông tin đăng nhập (${item.projectCode}).`, 'success');
+    } catch {
+      showToast('Không thể sao chép vào bộ nhớ tạm.', 'error');
     }
   };
 
   const getStageBadgeClass = (stage) => {
     const s = (stage || '').toLowerCase();
-    if (s.includes('hoàn thành')) return 'badge-paid';
-    if (s.includes('sản xuất') || s.includes('hậu kỳ') || s.includes('tiền kỳ')) return 'badge-production';
-    return 'badge-negotiating';
+    if (s.includes('hoàn thành')) return 'is-done';
+    if (s.includes('đàm phán') || s.includes('chờ')) return 'is-warn';
+    return '';
   };
 
   const progressStageFilterOptions = useMemo(() => [
@@ -239,14 +236,13 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   ], [projectProgress.length]);
 
   const projectQuickOptions = useMemo(() => [
-    { value: '', label: '-- Chọn dự án để tự động điền thông tin --' },
+    { value: '', label: '-- Chọn dự án có sẵn để tự điền --' },
     ...projects.map((p) => ({
       value: p.id,
-      label: `#${p.id} - ${p.name} (${p.brand && p.brand !== '—' ? p.brand : 'Khách'}) • ${p.service}`,
+      label: `#${p.id} - ${p.name} (${p.brand && p.brand !== '—' ? p.brand : 'Khách'})`,
     })),
   ], [projects]);
 
-  // Filter Project Progress
   const filteredProgress = useMemo(() => {
     return projectProgress.filter((p) => {
       const q = progressSearchQuery.toLowerCase().trim();
@@ -263,7 +259,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     });
   }, [projectProgress, progressSearchQuery, progressSelectedStage]);
 
-  // Filter Projects
   const filteredProjects = useMemo(() => {
     return projects.filter((p) => {
       const q = searchQuery.toLowerCase().trim();
@@ -277,12 +272,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
 
       const matchStage = selectedStage === 'all' || p.stage === selectedStage;
       const matchPayment = selectedPayment === 'all' || p.paymentStatus === selectedPayment;
-
       return matchQuery && matchStage && matchPayment;
     });
   }, [projects, searchQuery, selectedStage, selectedPayment]);
 
-  // Filter Form Submissions
   const filteredSubmissions = useMemo(() => {
     return formSubmissions.filter((sub) => {
       const q = formSearchQuery.toLowerCase().trim();
@@ -296,59 +289,44 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     });
   }, [formSubmissions, formSearchQuery]);
 
-  // Service options from Google Sheet dropdownOptions, with project fallback
   const serviceOptions = useMemo(() => {
     const fromApi = data?.dropdownOptions?.services;
-    if (Array.isArray(fromApi) && fromApi.length > 0) {
-      return fromApi;
-    }
+    if (Array.isArray(fromApi) && fromApi.length > 0) return fromApi;
     const set = new Set(SERVICE_SUGGESTIONS);
-    (projects || []).forEach((p) => {
+    projects.forEach((p) => {
       if (p.service && p.service !== '—') set.add(p.service);
     });
     return Array.from(set).filter(Boolean);
   }, [data?.dropdownOptions?.services, projects]);
 
-  // Modal Stage options from Google Sheet dropdownOptions
   const allStageOptions = useMemo(() => {
     const fromApi = data?.dropdownOptions?.stages;
-    const set = new Set(
-      Array.isArray(fromApi) && fromApi.length > 0
-        ? fromApi
-        : STAGE_OPTIONS
-    );
-    (projects || []).forEach((p) => {
+    const set = new Set(Array.isArray(fromApi) && fromApi.length > 0 ? fromApi : STAGE_OPTIONS);
+    projects.forEach((p) => {
       if (p.stage && p.stage !== '—') set.add(p.stage);
     });
     return Array.from(set).filter(Boolean);
   }, [data?.dropdownOptions?.stages, projects]);
 
-  // Modal Payment options from Google Sheet dropdownOptions
   const allPaymentOptions = useMemo(() => {
     const fromApi = data?.dropdownOptions?.paymentStatuses;
-    const set = new Set(
-      Array.isArray(fromApi) && fromApi.length > 0
-        ? fromApi
-        : PAYMENT_OPTIONS
-    );
-    (projects || []).forEach((p) => {
+    const set = new Set(Array.isArray(fromApi) && fromApi.length > 0 ? fromApi : PAYMENT_OPTIONS);
+    projects.forEach((p) => {
       if (p.paymentStatus && p.paymentStatus !== '—') set.add(p.paymentStatus);
     });
     return Array.from(set).filter(Boolean);
   }, [data?.dropdownOptions?.paymentStatuses, projects]);
 
-  // Unique stages and payments for filters
-  const stageOptions = useMemo(() => {
-    const set = new Set(projects.map((p) => p.stage).filter(Boolean));
-    return Array.from(set);
-  }, [projects]);
+  const stageOptions = useMemo(
+    () => Array.from(new Set(projects.map((p) => p.stage).filter(Boolean))),
+    [projects]
+  );
 
-  const paymentOptions = useMemo(() => {
-    const set = new Set(projects.map((p) => p.paymentStatus).filter(Boolean));
-    return Array.from(set);
-  }, [projects]);
+  const paymentOptions = useMemo(
+    () => Array.from(new Set(projects.map((p) => p.paymentStatus).filter(Boolean))),
+    [projects]
+  );
 
-  // Calculate max genre revenue for progress bars
   const maxGenreRevenue = useMemo(() => {
     let max = 0;
     dashboard.revenueByGenre.forEach((item) => {
@@ -360,25 +338,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     return max || 1;
   }, [dashboard.revenueByGenre]);
 
-  // Quick Summary Stats for modern executive overview ribbon
-  const quickStats = useMemo(() => {
-    const totalP = projects.length;
-    const prodCount = projects.filter((p) => {
-      const s = (p.stage || '').toLowerCase();
-      return s.includes('sản xuất') || s.includes('tiền kỳ') || s.includes('hậu kỳ');
-    }).length;
-    const doneCount = projects.filter((p) => (p.stage || '').toLowerCase().includes('hoàn thành')).length;
-    const totalLeads = formSubmissions.length;
-
-    return {
-      totalP,
-      prodCount,
-      doneCount,
-      totalLeads,
-    };
-  }, [projects, formSubmissions]);
-
-  // Consistency warnings for Progress Modal
   const progressConsistencyWarnings = useMemo(() => {
     if (!progressModalOpen) return [];
     return checkProgressConsistency(
@@ -398,71 +357,56 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     return hasFormUnsavedChanges(progressFormData, initialProgressFormData);
   }, [progressModalOpen, progressFormData, initialProgressFormData]);
 
-  // Protect against accidental refresh / tab close when form has unsaved changes or is saving
   useEffect(() => {
     const hasUnsaved = (modalOpen && isProjectDirty) || (progressModalOpen && isProgressDirty) || formSaving || progressSaving;
     if (!hasUnsaved) return;
-
     const onBeforeUnload = (e) => {
       e.preventDefault();
       e.returnValue = '';
       return '';
     };
-
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [modalOpen, isProjectDirty, progressModalOpen, isProgressDirty, formSaving, progressSaving]);
 
-  // Form close with unsaved changes verification
   const handleRequestCloseProjectModal = useCallback(() => {
     if (formSaving) return;
     if (isProjectDirty) {
-      const confirmed = window.confirm('Bạn có thay đổi chưa lưu trong dự án. Bạn có chắc chắn muốn đóng mà không lưu không?');
+      const confirmed = window.confirm('Bạn có thay đổi chưa lưu trong dự án. Đóng mà không lưu?');
       if (!confirmed) return;
     }
     setModalOpen(false);
-    if (lastTriggerElementRef.current?.focus) {
-      lastTriggerElementRef.current.focus();
-    }
+    lastTriggerElementRef.current?.focus?.();
   }, [formSaving, isProjectDirty]);
 
   const handleRequestCloseProgressModal = useCallback(() => {
     if (progressSaving) return;
     if (isProgressDirty) {
-      const confirmed = window.confirm('Bạn có thay đổi chưa lưu trong tiến độ dự án. Bạn có chắc chắn muốn đóng mà không lưu không?');
+      const confirmed = window.confirm('Bạn có thay đổi chưa lưu trong tiến độ dự án. Đóng mà không lưu?');
       if (!confirmed) return;
     }
     setProgressModalOpen(false);
-    if (lastTriggerElementRef.current?.focus) {
-      lastTriggerElementRef.current.focus();
-    }
+    lastTriggerElementRef.current?.focus?.();
   }, [progressSaving, isProgressDirty]);
 
-  // Refs for modal close callbacks to isolate effects from form state changes
   const handleCloseProjectModalRef = useRef(handleRequestCloseProjectModal);
   handleCloseProjectModalRef.current = handleRequestCloseProjectModal;
-
   const handleCloseProgressModalRef = useRef(handleRequestCloseProgressModal);
   handleCloseProgressModalRef.current = handleRequestCloseProgressModal;
 
-  // Auto-focus only ONCE when Project Modal opens
   useEffect(() => {
     if (!modalOpen || !projectModalRef.current) return;
     const dialog = projectModalRef.current;
     const timer = setTimeout(() => {
-      const firstEditable = dialog.querySelector(
-        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
-      );
+      const firstEditable = dialog.querySelector('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])');
       firstEditable?.focus();
-    }, 50);
+    }, 40);
     return () => clearTimeout(timer);
   }, [modalOpen]);
 
-  // Focus trap & Escape listener for Project Modal
   useEffect(() => {
     if (!modalOpen || !projectModalRef.current) return;
     const dialog = projectModalRef.current;
-
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         handleCloseProjectModalRef.current?.();
@@ -475,43 +419,34 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-
         if (e.shiftKey) {
           if (document.activeElement === first || !dialog.contains(document.activeElement)) {
             e.preventDefault();
             last.focus();
           }
-        } else {
-          if (document.activeElement === last || !dialog.contains(document.activeElement)) {
-            e.preventDefault();
-            first.focus();
-          }
+        } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
         }
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [modalOpen]);
 
-  // Auto-focus only ONCE when Progress Modal opens
   useEffect(() => {
     if (!progressModalOpen || !progressModalRef.current) return;
     const dialog = progressModalRef.current;
     const timer = setTimeout(() => {
-      const firstEditable = dialog.querySelector(
-        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])'
-      );
+      const firstEditable = dialog.querySelector('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])');
       firstEditable?.focus();
-    }, 50);
+    }, 40);
     return () => clearTimeout(timer);
   }, [progressModalOpen]);
 
-  // Focus trap & Escape listener for Progress Modal
   useEffect(() => {
     if (!progressModalOpen || !progressModalRef.current) return;
     const dialog = progressModalRef.current;
-
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         handleCloseProgressModalRef.current?.();
@@ -524,26 +459,36 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-
         if (e.shiftKey) {
           if (document.activeElement === first || !dialog.contains(document.activeElement)) {
             e.preventDefault();
             last.focus();
           }
-        } else {
-          if (document.activeElement === last || !dialog.contains(document.activeElement)) {
-            e.preventDefault();
-            first.focus();
-          }
+        } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
         }
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [progressModalOpen]);
 
-  // Handle Open Add Modal
+  const authorizedRequest = useCallback(async (url, options = {}) => {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (res.status === 401) {
+      onLogout?.();
+      throw new Error('Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.');
+    }
+    return parseApiResponse(res);
+  }, [token, onLogout]);
+
   const handleOpenAddModal = (e) => {
     lastTriggerElementRef.current = e?.currentTarget || document.activeElement;
     const existingIds = projects
@@ -570,7 +515,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     setModalOpen(true);
   };
 
-  // Handle Open Edit Modal
   const handleOpenEditModal = (project, e) => {
     lastTriggerElementRef.current = e?.currentTarget || document.activeElement;
     const initial = {
@@ -592,22 +536,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     setModalOpen(true);
   };
 
-  const authorizedRequest = useCallback(async (url, options = {}) => {
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        ...(options.headers || {}),
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    if (res.status === 401) {
-      onLogout?.();
-      throw new Error('Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.');
-    }
-    return parseApiResponse(res);
-  }, [token, onLogout]);
-
-  // Save Project (Add / Edit)
   const handleSaveProject = async (e) => {
     e.preventDefault();
     if (formSaving) return;
@@ -618,22 +546,17 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
 
     setFormSaving(true);
     setFormError('');
-
     try {
       const isEdit = modalMode === 'edit';
       const endpoint = isEdit ? `/api/admin/projects/${encodeURIComponent(formData.id)}` : '/api/admin/projects';
-      const method = isEdit ? 'PUT' : 'POST';
-
       await authorizedRequest(endpoint, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
 
       setModalOpen(false);
-      showToast(isEdit ? 'Đã cập nhật thông tin dự án thành công!' : 'Đã thêm dự án mới thành công!');
+      showToast(isEdit ? 'Đã cập nhật thông tin dự án.' : 'Đã thêm dự án mới.');
       onRefresh();
     } catch (err) {
       setFormError(err.message || 'Đã có lỗi xảy ra khi lưu dữ liệu.');
@@ -642,34 +565,29 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
     }
   };
 
-  // Delete Project
   const handleDeleteConfirm = async () => {
     if (!projectToDelete || deleting) return;
     setDeleting(true);
-
     try {
       await authorizedRequest(`/api/admin/projects/${encodeURIComponent(projectToDelete.id)}`, {
         method: 'DELETE',
       });
-
       setDeleteConfirmOpen(false);
       setProjectToDelete(null);
-      showToast('Đã xóa dự án thành công!');
+      showToast('Đã xóa dự án.');
       onRefresh();
     } catch (err) {
-      alert(err.message || 'Lỗi khi xóa dự án.');
+      showToast(err.message || 'Lỗi khi xóa dự án.', 'error');
     } finally {
       setDeleting(false);
     }
   };
 
-  // Progress Handlers
   const handleOpenAddProgressModal = (e) => {
     lastTriggerElementRef.current = e?.currentTarget || document.activeElement;
-    const existingCodes = projectProgress.map((p) => p.projectCode);
     let maxNum = 0;
-    for (const code of existingCodes) {
-      const match = code.match(/(\d+)$/);
+    for (const p of projectProgress) {
+      const match = p.projectCode.match(/(\d+)$/);
       if (match) {
         const n = parseInt(match[1], 10);
         if (n > maxNum) maxNum = n;
@@ -716,7 +634,9 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
       progress: item.progress || 0,
       startDate: item.startDate === '—' ? '' : item.startDate,
       dueDate: item.dueDate === '—' ? '' : item.dueDate,
-      milestones: Array.isArray(item.milestones) ? JSON.parse(JSON.stringify(item.milestones)) : [...DEFAULT_PROGRESS_MILESTONES],
+      milestones: Array.isArray(item.milestones)
+        ? JSON.parse(JSON.stringify(item.milestones))
+        : [...DEFAULT_PROGRESS_MILESTONES],
       demoUrl: item.demoUrl || '',
       finalUrl: item.finalUrl || '',
       notes: item.notes || '',
@@ -754,9 +674,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
       progress: syncedProgress,
       stage: syncedStage,
     }));
-    showToast(`Đã đồng bộ: ${syncedProgress}% • Giai đoạn: ${syncedStage}`);
+    showToast(`Đã đồng bộ: ${syncedProgress}% · ${syncedStage}`);
   };
-  const handleAutoCalcProgressFromMilestones = handleSyncMilestones;
 
   const handleModalAddMilestone = () => {
     setProgressFormData((prev) => ({
@@ -793,24 +712,20 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
 
     setProgressSaving(true);
     setProgressFormError('');
-
     try {
       const isEdit = progressModalMode === 'edit';
       const endpoint = isEdit
         ? `/api/admin/progress/${encodeURIComponent(progressFormData.projectCode)}`
         : '/api/admin/progress';
-      const method = isEdit ? 'PUT' : 'POST';
 
       await authorizedRequest(endpoint, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        method: isEdit ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(progressFormData),
       });
 
       setProgressModalOpen(false);
-      showToast(isEdit ? 'Đã cập nhật tiến độ dự án!' : 'Đã thêm tiến độ dự án mới!');
+      showToast(isEdit ? 'Đã cập nhật tiến độ dự án.' : 'Đã thêm tiến độ dự án mới.');
       onRefresh();
     } catch (err) {
       setProgressFormError(err.message || 'Lỗi khi lưu dữ liệu tiến độ.');
@@ -822,338 +737,256 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
   const handleDeleteProgressConfirm = async () => {
     if (!progressToDelete || deletingProgress) return;
     setDeletingProgress(true);
-
     try {
       await authorizedRequest(`/api/admin/progress/${encodeURIComponent(progressToDelete.projectCode)}`, {
         method: 'DELETE',
       });
-
       setDeleteProgressConfirmOpen(false);
       setProgressToDelete(null);
-      showToast('Đã xóa tiến độ dự án thành công!');
+      showToast('Đã xóa tiến độ dự án.');
       onRefresh();
     } catch (err) {
-      alert(err.message || 'Lỗi khi xóa tiến độ dự án.');
+      showToast(err.message || 'Lỗi khi xóa tiến độ dự án.', 'error');
     } finally {
       setDeletingProgress(false);
     }
   };
 
+  const navItems = [
+    {
+      id: 'dashboard',
+      label: 'Tổng quan',
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="9" rx="1" />
+          <rect x="14" y="3" width="7" height="5" rx="1" />
+          <rect x="14" y="12" width="7" height="9" rx="1" />
+          <rect x="3" y="16" width="7" height="5" rx="1" />
+        </svg>
+      ),
+    },
+    {
+      id: 'projects',
+      label: 'Dự án',
+      count: projects.length,
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'form_submissions',
+      label: 'Liên hệ',
+      count: formSubmissions.length,
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+          <polyline points="22,6 12,13 2,6" />
+        </svg>
+      ),
+    },
+    {
+      id: 'project_progress',
+      label: 'Tiến độ',
+      count: projectProgress.length,
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+      ),
+    },
+  ];
+
+  const pageMeta = {
+    dashboard: { title: 'Tổng quan', sub: 'Số liệu đồng bộ từ Google Sheets' },
+    projects: { title: 'Khách hàng & Dự án', sub: `${filteredProjects.length} / ${projects.length} dự án` },
+    form_submissions: { title: 'Liên hệ từ website', sub: `${filteredSubmissions.length} / ${formSubmissions.length} yêu cầu` },
+    project_progress: { title: 'Tiến độ dự án', sub: `${filteredProgress.length} / ${projectProgress.length} dự án` },
+  }[activeTab];
+
+  const selectTab = (tabId, el) => {
+    setActiveTab(tabId);
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  };
+
+  const handleTabKeyDown = (e, idx) => {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % navItems.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + navItems.length) % navItems.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = navItems.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextItem = navItems[nextIdx];
+    const buttons = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+    const targetBtn = buttons?.[nextIdx];
+    selectTab(nextItem.id, targetBtn);
+    targetBtn?.focus();
+  };
+
   return (
-    <div className="admin-layout" data-portal-theme={theme}>
-      {/* Toast Notification */}
-      {toast && (
-        <motion.div
-          className={`admin-toast-float ${toast.type === 'error' ? 'admin-toast-error' : 'admin-toast-success'}`}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 20 }}
-        >
-          {toast.type === 'error' ? '⚠️' : '✅'}
-          <span>{toast.message}</span>
-        </motion.div>
-      )}
+    <div className="adm-shell" data-portal-theme={theme}>
+      <header className="adm-header">
+        <div className="adm-header-top">
+          <div className="adm-header-inner">
+            <BrandLogo to="/admin" section="Studio Admin" title="Không gian điều hành NORE MEDIA" />
 
-      {/* Sticky Site Header */}
-      <header className="admin-site-header">
-        <div className="container admin-nav-wrap">
-          <div className="admin-brand-group">
-            <Link to="/admin" className="admin-brand-link" title="NORE MEDIA — Admin Workspace">
-              <img src="/logo.jpg" alt="NORE" className="admin-brand-img" />
-              <div className="admin-brand-meta">
-                <span className="admin-brand-name">NORE MEDIA</span>
-                <span className="admin-brand-sep">/</span>
-                <span className="admin-brand-sub">Workspace</span>
-              </div>
-            </Link>
-          </div>
-
-          <div className="admin-tab-group" role="tablist">
-            <button
-              type="button"
-              className={`admin-tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
-              onClick={() => setActiveTab('dashboard')}
-              role="tab"
-              aria-selected={activeTab === 'dashboard'}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <rect x="3" y="3" width="7" height="9" rx="1.5" />
-                <rect x="14" y="3" width="7" height="5" rx="1.5" />
-                <rect x="14" y="12" width="7" height="9" rx="1.5" />
-                <rect x="3" y="16" width="7" height="5" rx="1.5" />
-              </svg>
-              <span>Tổng quan</span>
-            </button>
-
-            <button
-              type="button"
-              className={`admin-tab-btn ${activeTab === 'projects' ? 'active' : ''}`}
-              onClick={() => setActiveTab('projects')}
-              role="tab"
-              aria-selected={activeTab === 'projects'}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-              <span>Dự án</span>
-              <span className="admin-tab-count">{projects.length}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`admin-tab-btn ${activeTab === 'form_submissions' ? 'active' : ''}`}
-              onClick={() => setActiveTab('form_submissions')}
-              role="tab"
-              aria-selected={activeTab === 'form_submissions'}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                <polyline points="22,6 12,13 2,6" />
-              </svg>
-              <span>Khách Hàng mới</span>
-              <span className="admin-tab-count">{formSubmissions.length}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`admin-tab-btn ${activeTab === 'project_progress' ? 'active' : ''}`}
-              onClick={() => setActiveTab('project_progress')}
-              role="tab"
-              aria-selected={activeTab === 'project_progress'}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-              </svg>
-              <span>Tiến độ dự án</span>
-              <span className="admin-tab-count">{projectProgress.length}</span>
-            </button>
-          </div>
-
-          <div className="admin-header-actions">
-            <button
-              type="button"
-              className="admin-sync-btn"
-              onClick={onRefresh}
-              disabled={refreshing || loading}
-              title={`Đồng bộ lúc ${data?.updatedAt ? formatTime(data.updatedAt) : 'vừa xong'} • Nhấn để làm mới`}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                className={refreshing ? 'admin-spinner-circle' : ''}
-              >
-                <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-              </svg>
-              <span className="admin-sync-time">
-                {refreshing ? 'Đang tải...' : (data?.updatedAt ? formatTime(data.updatedAt) : 'Đồng bộ')}
-              </span>
-            </button>
-
-            <Link to="/" className="admin-pill-btn" title="Về trang chủ NORE MEDIA">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
-              <span>Trang chủ</span>
-            </Link>
-
-            <PortalThemeToggle theme={theme} onToggle={toggleTheme} className="admin-theme-toggle-btn" />
-
-            <div className="admin-user-group">
-              <div className="admin-user-info" title={admin?.email || 'admin@noreagency.com'}>
-                <span className="admin-user-avatar">
-                  {(admin?.email || 'A')[0].toUpperCase()}
-                </span>
-                <span className="admin-user-name">
-                  {(admin?.email || 'admin').split('@')[0]}
-                </span>
-              </div>
-              <div className="admin-user-divider" />
+            <div className="adm-header-actions">
               <button
                 type="button"
-                className="admin-user-logout-btn"
-                onClick={onLogout}
-                title="Đăng xuất khỏi hệ thống"
+                className="adm-btn"
+                onClick={onRefresh}
+                disabled={refreshing || loading}
+                title={data?.updatedAt ? `Đồng bộ lúc ${formatTime(data.updatedAt)}` : 'Làm mới dữ liệu'}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className={refreshing ? 'adm-spin' : ''}
+                  aria-hidden="true"
+                >
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
                 </svg>
-                <span>Đăng xuất</span>
+                <span className="adm-sync-label">
+                  {refreshing ? 'Đang tải...' : (data?.updatedAt ? formatTime(data.updatedAt) : 'Làm mới')}
+                </span>
+              </button>
+
+              <Link to="/" className="adm-btn adm-site-link">
+                <span>Trang chủ</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </Link>
+
+              <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
+
+              <div className="adm-user-chip" title={admin?.email || 'admin@noreagency.com'}>
+                <span className="adm-user-avatar">{(admin?.email || 'A')[0].toUpperCase()}</span>
+                <span className="adm-user-name">{(admin?.email || 'admin').split('@')[0]}</span>
+              </div>
+
+              <button type="button" className="adm-btn adm-logout-btn" onClick={onLogout}>
+                Đăng xuất
               </button>
             </div>
           </div>
         </div>
+
+        <div className="adm-nav-bar">
+          <nav className="adm-tabs" role="tablist" aria-label="Điều hướng quản trị">
+            {navItems.map((item, idx) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  tabIndex={active ? 0 : -1}
+                  className={`adm-tab${active ? ' is-active' : ''}`}
+                  onClick={(e) => selectTab(item.id, e.currentTarget)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  {typeof item.count === 'number' && (
+                    <span className="adm-tab-count">{item.count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </header>
 
-      {/* Main Container */}
-      <main className="admin-main-container">
-        {/* Quick Stats Ribbon: Compact/Limited on mobile in operational tabs */}
-        <div className={`admin-quick-stats-ribbon ${activeTab !== 'dashboard' ? 'operational-tab' : ''}`}>
-          <div className="admin-quick-stat-card">
-            <div className="admin-quick-stat-icon-wrap icon-projects">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              </svg>
+      <div className="adm-workspace">
+        <main className="adm-content">
+          <div className="adm-page-head">
+            <div>
+              <h1 className="adm-page-title">{pageMeta.title}</h1>
+              <p className="adm-page-sub">{pageMeta.sub}</p>
             </div>
-            <div className="admin-quick-stat-info">
-              <span className="admin-quick-stat-label">Tổng Dự Án CRM</span>
-              <div className="admin-quick-stat-value-row">
-                <span className="admin-quick-stat-value">{quickStats.totalP}</span>
-                <span className="admin-quick-stat-badge badge-cyan">Hồ sơ lưu trữ</span>
-              </div>
+
+            <div className="adm-page-actions">
+              {activeTab === 'projects' && (
+                <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddModal}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Thêm dự án</span>
+                </button>
+              )}
+
+              {activeTab === 'project_progress' && (
+                <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddProgressModal}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Thêm tiến độ</span>
+                </button>
+              )}
             </div>
           </div>
-
-          <div className="admin-quick-stat-card">
-            <div className="admin-quick-stat-icon-wrap icon-production">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <polygon points="23 7 16 12 23 17 23 7" />
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-              </svg>
+          {globalError && (
+            <div className="adm-error-banner" role="alert">
+              <span>{globalError}</span>
+              <button type="button" className="adm-btn adm-btn-sm" onClick={onRefresh}>
+                Thử lại
+              </button>
             </div>
-            <div className="admin-quick-stat-info">
-              <span className="admin-quick-stat-label">Đang Sản Xuất</span>
-              <div className="admin-quick-stat-value-row">
-                <span className="admin-quick-stat-value">{quickStats.prodCount}</span>
-                <span className="admin-quick-stat-badge badge-indigo">Đang triển khai</span>
-              </div>
+          )}
+
+          {loading ? (
+            <div className="adm-empty">
+              <div className="adm-spinner" style={{ margin: '0 auto 0.75rem' }} />
+              <span>Đang đồng bộ dữ liệu...</span>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* TAB 1: DASHBOARD */}
+              {activeTab === 'dashboard' && (
+                <>
+                  <div className="adm-kpi-strip">
+                    {dashboard.kpis.length === 0 ? (
+                      <div className="adm-kpi-cell" style={{ gridColumn: '1 / -1' }}>
+                        <span className="adm-kpi-label">Chỉ số hệ thống</span>
+                        <span className="adm-kpi-value">—</span>
+                      </div>
+                    ) : (
+                      dashboard.kpis.map((kpi, idx) => (
+                        <div key={kpi.key || idx} className="adm-kpi-cell">
+                          <span className="adm-kpi-label">{kpi.title}</span>
+                          <div className="adm-kpi-value">{kpi.value}</div>
+                          {kpi.note && <p className="adm-kpi-note">{kpi.note}</p>}
+                        </div>
+                      ))
+                    )}
+                  </div>
 
-          <div className="admin-quick-stat-card">
-            <div className="admin-quick-stat-icon-wrap icon-leads">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                <polyline points="22,6 12,13 2,6" />
-              </svg>
-            </div>
-            <div className="admin-quick-stat-info">
-              <span className="admin-quick-stat-label">Khách Điền Form</span>
-              <div className="admin-quick-stat-value-row">
-                <span className="admin-quick-stat-value">{quickStats.totalLeads}</span>
-                <span className="admin-quick-stat-badge badge-amber">Yêu cầu từ web</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="admin-quick-stat-card">
-            <div className="admin-quick-stat-icon-wrap icon-completed">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-            </div>
-            <div className="admin-quick-stat-info">
-              <span className="admin-quick-stat-label">Dự Án Hoàn Thành</span>
-              <div className="admin-quick-stat-value-row">
-                <span className="admin-quick-stat-value">{quickStats.doneCount}</span>
-                <span className="admin-quick-stat-badge badge-emerald">Đã nghiệm thu</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="admin-loader-center">
-            <div className="admin-spinner-circle" />
-            <p style={{ color: 'var(--portal-text-muted)', fontSize: '0.92rem', whiteSpace: 'nowrap' }}>
-              Đang đồng bộ dữ liệu hệ thống...
-            </p>
-          </div>
-        ) : (
-          <AnimatePresence mode="wait">
-            {/* TAB 1: DASHBOARD */}
-            {activeTab === 'dashboard' && (
-              <motion.div
-                key="tab-dashboard"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.25 }}
-              >
-                <div className="admin-hero-heading">
-                  <span className="admin-section-tag">TRUNG TÂM QUẢN TRỊ KINH DOANH</span>
-                  <h2 className="admin-hero-title">Tổng Quan Chỉ Số Kinh Doanh</h2>
-                  <p className="admin-hero-desc">
-                    Số liệu phân tích thời gian thực từ hệ thống quản trị NORE MEDIA
-                  </p>
-                </div>
-
-                {/* Bento 2-Column Overview */}
-                <div className="admin-dashboard-bento">
-                  <div className="admin-bento-main">
-                    {/* 4 KPI Cards (2x2 Bento Grid) */}
-                    <div className="admin-kpi-grid">
-                      {dashboard.kpis.map((kpi, idx) => (
-                        <motion.div
-                          key={kpi.key || idx}
-                          className="admin-kpi-card"
-                          initial={{ opacity: 0, y: 15 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: idx * 0.05 }}
-                        >
-                          <div className="admin-kpi-top">
-                            <span className="admin-kpi-title">{kpi.title}</span>
-                            <div className="admin-kpi-icon">
-                              {kpi.key === 'projects' && (
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                                </svg>
-                              )}
-                              {kpi.key === 'pipeline' && (
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <line x1="12" y1="1" x2="12" y2="23" />
-                                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                                </svg>
-                              )}
-                              {kpi.key === 'completedRevenue' && (
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                  <polyline points="22 4 12 14.01 9 11.01" />
-                                </svg>
-                              )}
-                              {kpi.key === 'completionRate' && (
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <line x1="18" y1="20" x2="18" y2="10" />
-                                  <line x1="12" y1="20" x2="12" y2="4" />
-                                  <line x1="6" y1="20" x2="6" y2="14" />
-                                </svg>
-                              )}
-                            </div>
-                          </div>
-                          <div className="admin-kpi-value">{kpi.value}</div>
-                          {kpi.note && <p className="admin-kpi-note">{kpi.note}</p>}
-                        </motion.div>
-                      ))}
-                    </div>
-
-                    <div className="admin-glass-panel">
-                      <h3 className="admin-panel-title">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polygon points="23 7 16 12 23 17 23 7" />
-                          <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                        </svg>
-                        <span>Doanh Thu Theo Thể Loại Sản Xuất</span>
-                      </h3>
-
+                  <div className="adm-overview-grid">
+                    <section className="adm-panel">
+                      <div className="adm-panel-head">
+                        <h2 className="adm-panel-title">Doanh thu theo thể loại</h2>
+                      </div>
                       {dashboard.revenueByGenre.length === 0 ? (
-                        <div className="admin-empty-box">Chưa có dữ liệu thể loại sản xuất</div>
+                        <div className="adm-empty">Chưa có dữ liệu thể loại sản xuất</div>
                       ) : (
-                        <table className="admin-list-table">
+                        <table className="adm-list-table">
                           <thead>
                             <tr>
-                              <th>Thể Loại Sản Xuất</th>
-                              <th style={{ textAlign: 'center' }}>Số Dự Án</th>
-                              <th style={{ textAlign: 'right' }}>Doanh Thu</th>
+                              <th>Thể loại</th>
+                              <th style={{ textAlign: 'center' }}>Số dự án</th>
+                              <th style={{ textAlign: 'right' }}>Doanh thu</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1161,48 +994,38 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                               const revNum = parseCurrencyNumber(item.revenue);
                               const percent = maxGenreRevenue > 0 ? Math.min(100, Math.round((revNum / maxGenreRevenue) * 100)) : 0;
                               return (
-                                <tr key={i} className={item.isTotal ? 'total-row' : ''}>
+                                <tr key={i} className={item.isTotal ? 'is-total' : ''}>
                                   <td>
                                     <div>{item.genre}</div>
                                     {!item.isTotal && revNum > 0 && (
-                                      <div className="admin-progress-track">
-                                        <div className="admin-progress-bar-fill" style={{ width: `${percent}%` }} />
+                                      <div className="adm-bar-track">
+                                        <div className="adm-bar-fill" style={{ width: `${percent}%` }} />
                                       </div>
                                     )}
                                   </td>
                                   <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
-                                  <td style={{ textAlign: 'right', fontWeight: item.isTotal ? 800 : 600 }}>
-                                    {item.revenue}
-                                  </td>
+                                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.revenue}</td>
                                 </tr>
                               );
                             })}
                           </tbody>
                         </table>
                       )}
-                    </div>
-                  </div>
+                    </section>
 
-                  {/* Right Sticky Bento Rail */}
-                  <aside className="admin-bento-rail" aria-label="Phân bổ giai đoạn và điều hành nhanh">
-                    <div className="admin-glass-panel">
-                      <h3 className="admin-panel-title">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <circle cx="12" cy="12" r="10" />
-                          <polyline points="12 6 12 12 16 14" />
-                        </svg>
-                        <span>Phân Bổ Theo Giai Đoạn Dự Án</span>
-                      </h3>
-
+                    <section className="adm-panel">
+                      <div className="adm-panel-head">
+                        <h2 className="adm-panel-title">Phân bổ theo giai đoạn</h2>
+                      </div>
                       {dashboard.stageDistribution.length === 0 ? (
-                        <div className="admin-empty-box">Chưa có dữ liệu phân bổ giai đoạn</div>
+                        <div className="adm-empty">Chưa có dữ liệu phân bổ giai đoạn</div>
                       ) : (
-                        <table className="admin-list-table">
+                        <table className="adm-list-table">
                           <thead>
                             <tr>
-                              <th>Giai Đoạn Thực Hiện</th>
-                              <th style={{ textAlign: 'center' }}>Số Dự Án</th>
-                              <th style={{ textAlign: 'right' }}>Tỷ Lệ (%)</th>
+                              <th>Giai đoạn</th>
+                              <th style={{ textAlign: 'center' }}>Số dự án</th>
+                              <th style={{ textAlign: 'right' }}>Tỷ lệ</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1212,1047 +1035,763 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                                 <tr key={i}>
                                   <td>
                                     <div>{item.stage}</div>
-                                    <div className="admin-progress-track">
-                                      <div
-                                        className="admin-progress-bar-fill"
-                                        style={{
-                                          width: `${Math.min(100, pctValue)}%`,
-                                          background: pctValue > 0 ? 'var(--portal-blue-gradient)' : 'var(--portal-border-subtle)',
-                                        }}
-                                      />
+                                    <div className="adm-bar-track">
+                                      <div className="adm-bar-fill" style={{ width: `${Math.min(100, pctValue)}%` }} />
                                     </div>
                                   </td>
                                   <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
-                                  <td style={{ textAlign: 'right', fontWeight: 700 }}>{item.percentage}</td>
+                                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.percentage}</td>
                                 </tr>
                               );
                             })}
                           </tbody>
                         </table>
                       )}
+                    </section>
+                  </div>
+                </>
+              )}
+
+              {/* TAB 2: PROJECTS */}
+              {activeTab === 'projects' && (
+                <>
+                  <div className="adm-toolbar">
+                    <div className="adm-search">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input
+                        type="text"
+                        className="adm-search-input"
+                        placeholder="Tìm khách hàng, thương hiệu, dịch vụ..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                      />
                     </div>
 
-                    <div className="admin-glass-panel admin-quick-nav-card">
-                      <h3 className="admin-panel-title">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                          <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                          <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                          <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                        </svg>
-                        <span>Điều Hành Nhanh Studio</span>
-                      </h3>
-                      <div className="admin-quick-nav-list">
-                        <button type="button" className="admin-quick-nav-btn" onClick={() => setActiveTab('projects')}>
-                          <span>Quản lý Dự án CRM</span>
-                          <span>{quickStats.totalP} dự án →</span>
+                    <div className="adm-filters">
+                      {stageOptions.length > 0 && (
+                        <CustomSelect
+                          pill
+                          direction="down"
+                          value={selectedStage}
+                          onChange={(val) => setSelectedStage(val)}
+                          options={[
+                            { value: 'all', label: 'Tất cả giai đoạn' },
+                            ...stageOptions.map((stg) => ({ value: stg, label: stg })),
+                          ]}
+                        />
+                      )}
+
+                      {paymentOptions.length > 0 && (
+                        <CustomSelect
+                          pill
+                          direction="down"
+                          value={selectedPayment}
+                          onChange={(val) => setSelectedPayment(val)}
+                          options={[
+                            { value: 'all', label: 'Tất cả thanh toán' },
+                            ...paymentOptions.map((pmt) => ({ value: pmt, label: pmt })),
+                          ]}
+                        />
+                      )}
+
+                      {(searchQuery || selectedStage !== 'all' || selectedPayment !== 'all') && (
+                        <button
+                          type="button"
+                          className="adm-btn"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setSelectedStage('all');
+                            setSelectedPayment('all');
+                          }}
+                        >
+                          Xóa bộ lọc
                         </button>
-                        <button type="button" className="admin-quick-nav-btn" onClick={() => setActiveTab('project_progress')}>
-                          <span>Cập nhật Tiến độ Sản xuất</span>
-                          <span>{quickStats.prodCount} đang chạy →</span>
-                        </button>
-                        <button type="button" className="admin-quick-nav-btn" onClick={() => setActiveTab('form_submissions')}>
-                          <span>Yêu cầu Tư vấn Website</span>
-                          <span>{quickStats.totalLeads} liên hệ →</span>
-                        </button>
-                      </div>
+                      )}
                     </div>
-                  </aside>
-                </div>
-              </motion.div>
-            )}
-
-            {/* TAB 2: PROJECTS */}
-            {activeTab === 'projects' && (
-              <motion.div
-                key="tab-projects"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.25 }}
-              >
-                <div className="admin-hero-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-                  <div>
-                    <span className="admin-section-tag">QUẢN LÝ DỰ ÁN NỘI BỘ</span>
-                    <h2 className="admin-hero-title">Khách Hàng & Danh Sách Dự Án</h2>
-                    <p className="admin-hero-desc">
-                      Hiển thị {filteredProjects.length} / {projects.length} dự án trong danh mục hệ thống
-                    </p>
                   </div>
 
-                  <button type="button" className="admin-btn-add" onClick={handleOpenAddModal}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    <span>Thêm Dự Án Mới</span>
-                  </button>
-                </div>
-
-                {/* Toolbar */}
-                <div className="admin-toolbar-card">
-                  <div className="admin-search-box">
-                    <svg className="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
-                      type="text"
-                      className="admin-search-input"
-                      placeholder="Tìm kiếm khách hàng, thương hiệu, dịch vụ, người phụ trách..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="admin-filter-row">
-                    {stageOptions.length > 0 && (
-                      <CustomSelect
-                        pill
-                        direction="down"
-                        value={selectedStage}
-                        onChange={(val) => setSelectedStage(val)}
-                        options={[
-                          { value: 'all', label: 'Tất cả giai đoạn' },
-                          ...stageOptions.map((stg) => ({ value: stg, label: stg })),
-                        ]}
-                      />
-                    )}
-
-                    {paymentOptions.length > 0 && (
-                      <CustomSelect
-                        pill
-                        direction="down"
-                        value={selectedPayment}
-                        onChange={(val) => setSelectedPayment(val)}
-                        options={[
-                          { value: 'all', label: 'Tất cả thanh toán' },
-                          ...paymentOptions.map((pmt) => ({ value: pmt, label: pmt })),
-                        ]}
-                      />
-                    )}
-
-                    {(searchQuery || selectedStage !== 'all' || selectedPayment !== 'all') && (
-                      <button
-                        type="button"
-                        className="admin-pill-btn"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setSelectedStage('all');
-                          setSelectedPayment('all');
-                        }}
-                      >
-                        <span>Xóa bộ lọc</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* DESKTOP TABLE VIEW */}
-                <div className="admin-desktop-table-view admin-table-panel">
-                  <table className="admin-compact-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: '28%' }}>Dự Án & Khách Hàng</th>
-                        <th style={{ width: '22%' }}>Dịch Vụ & Phụ Trách</th>
-                        <th style={{ width: '20%' }}>Trạng Thái & Tiến Độ</th>
-                        <th style={{ width: '15%' }}>Kế Hoạch Thời Gian</th>
-                        <th style={{ width: '15%', textAlign: 'right' }}>Giá Trị & Thao Tác</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredProjects.length === 0 ? (
+                  {/* Desktop Table */}
+                  <div
+                    className="adm-table-wrap"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Danh sách dự án và khách hàng"
+                  >
+                    <table className="adm-table">
+                      <thead>
                         <tr>
-                          <td colSpan={5}>
-                            <div className="admin-empty-box">
-                              {projects.length === 0
-                                ? 'Chưa có dữ liệu dự án nào trong hệ thống.'
-                                : 'Không tìm thấy kết quả phù hợp với điều kiện tìm kiếm.'}
-                            </div>
-                          </td>
+                          <th style={{ width: '28%' }}>Dự án & Khách hàng</th>
+                          <th style={{ width: '22%' }}>Dịch vụ & Phụ trách</th>
+                          <th style={{ width: '20%' }}>Trạng thái</th>
+                          <th style={{ width: '15%' }}>Thời hạn</th>
+                          <th style={{ width: '15%', textAlign: 'right' }}>Giá trị</th>
                         </tr>
-                      ) : (
-                        filteredProjects.map((p) => {
-                          const isPaid = p.paymentStatus?.toLowerCase().includes('đã thanh toán');
-                          const stageLower = (p.stage || '').toLowerCase();
-                          let stageClass = 'badge-negotiating';
-                          if (stageLower.includes('sản xuất') || stageLower.includes('tiền kỳ') || stageLower.includes('hậu kỳ')) {
-                            stageClass = 'badge-production';
-                          }
-
-                          return (
-                            <tr key={p.id}>
-                              {/* Cột 1: Mã KH + Tên khách + Thương hiệu */}
-                              <td>
-                                <div className="admin-cell-stack">
-                                  <div className="admin-cell-title-row">
-                                    <span className="admin-code-pill">#{p.id}</span>
-                                    <span className="admin-cell-main">{p.name}</span>
+                      </thead>
+                      <tbody>
+                        {filteredProjects.length === 0 ? (
+                          <tr>
+                            <td colSpan={5}>
+                              <div className="adm-empty">
+                                {projects.length === 0
+                                  ? 'Chưa có dữ liệu dự án trong hệ thống.'
+                                  : 'Không tìm thấy dự án phù hợp.'}
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredProjects.map((p) => {
+                            const paymentLower = (p.paymentStatus || '').toLowerCase();
+                            const isPaid = paymentLower.includes('đã thanh toán');
+                            const isDeposit = paymentLower.includes('50%') || paymentLower.includes('cọc');
+                            const paymentBadgeClass = isPaid ? 'is-done' : isDeposit ? 'is-warn' : 'is-danger';
+                            return (
+                              <tr key={p.id}>
+                                <td>
+                                  <div className="adm-cell-stack">
+                                    <div className="adm-cell-title">
+                                      <span className="adm-code">#{p.id}</span>
+                                      <span className="adm-name">{p.name}</span>
+                                    </div>
+                                    <div className="adm-sub">
+                                      <span>{p.brand || 'Khách cá nhân'}</span>
+                                    </div>
                                   </div>
-                                  <div className="admin-cell-sub">
-                                    <span className="admin-brand-tag">🏷️ {p.brand || 'Khách cá nhân'}</span>
-                                  </div>
-                                </div>
-                              </td>
+                                </td>
 
-                              {/* Cột 2: Thể loại + Người phụ trách */}
-                              <td>
-                                <div className="admin-cell-stack">
-                                  <div className="admin-cell-service">{p.service}</div>
-                                  <div className="admin-cell-sub">
-                                    <span className="admin-assignee-chip">
-                                      <span className="admin-assignee-avatar">
-                                        {(p.assignee || '—')[0].toUpperCase()}
-                                      </span>
-                                      <span>{p.assignee || 'Chưa phân công'}</span>
+                                <td>
+                                  <div className="adm-cell-stack">
+                                    <span style={{ fontWeight: 500, color: 'var(--p-text)' }}>{p.service}</span>
+                                    <span className="adm-sub">{p.assignee || 'Chưa phân công'}</span>
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <div className="adm-badge-stack">
+                                    <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>
+                                      <span className="adm-badge-dot" />
+                                      {p.stage}
+                                    </span>
+                                    <span className={`adm-badge ${paymentBadgeClass}`}>
+                                      <span className="adm-badge-dot" />
+                                      {p.paymentStatus}
                                     </span>
                                   </div>
-                                </div>
-                              </td>
+                                </td>
 
-                              {/* Cột 3: Giai đoạn & Thanh toán */}
-                              <td>
-                                <div className="admin-badge-stack">
-                                  <span className={`admin-badge ${stageClass}`}>
-                                    <span className="admin-badge-dot" />
-                                    {p.stage}
-                                  </span>
-                                  <span className={`admin-badge ${isPaid ? 'badge-paid' : 'badge-unpaid'}`}>
-                                    <span className="admin-badge-dot" />
-                                    {p.paymentStatus}
-                                  </span>
-                                </div>
-                              </td>
-
-                              {/* Cột 4: Kế hoạch thời gian */}
-                              <td>
-                                <div className="admin-cell-stack admin-cell-dates">
-                                  <div className="admin-date-row">
-                                    <span className="admin-date-label">Bắt đầu:</span>
-                                    <span className="admin-date-val">{p.startDate || '—'}</span>
+                                <td>
+                                  <div className="adm-dates">
+                                    <span>{p.startDate || '—'}</span>
+                                    <span style={{ color: 'var(--p-text-3)' }}>→ {p.dueDate || '—'}</span>
                                   </div>
-                                  <div className="admin-date-row due">
-                                    <span className="admin-date-label">Hạn chót:</span>
-                                    <span className="admin-date-val">{p.dueDate || '—'}</span>
+                                </td>
+
+                                <td style={{ textAlign: 'right' }}>
+                                  <div className="adm-cell-stack" style={{ alignItems: 'flex-end', gap: '0.45rem' }}>
+                                    <span className="adm-amount">{p.value}</span>
+                                    <div className="adm-actions">
+                                      <button
+                                        type="button"
+                                        className="adm-icon-btn"
+                                        onClick={(e) => handleOpenEditModal(p, e)}
+                                        title="Chỉnh sửa dự án"
+                                      >
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                        </svg>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="adm-icon-btn is-danger"
+                                        onClick={() => {
+                                          setProjectToDelete(p);
+                                          setDeleteConfirmOpen(true);
+                                        }}
+                                        title="Xóa dự án"
+                                      >
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                          <polyline points="3 6 5 6 21 6" />
+                                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                        </svg>
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
-                              </td>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-                              {/* Cột 5: Giá trị hợp đồng & Nút Thao tác */}
-                              <td style={{ textAlign: 'right' }}>
-                                <div className="admin-cell-stack" style={{ alignItems: 'flex-end' }}>
-                                  <span className="admin-amount-highlight">{p.value}</span>
-                                  <div className="admin-action-btns">
-                                    <button
-                                      type="button"
-                                      className="admin-icon-btn edit"
-                                      onClick={(e) => handleOpenEditModal(p, e)}
-                                      title="Chỉnh sửa dự án này"
-                                    >
-                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                      </svg>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      className="admin-icon-btn danger"
-                                      onClick={() => {
-                                        setProjectToDelete(p);
-                                        setDeleteConfirmOpen(true);
-                                      }}
-                                      title="Xóa dự án"
-                                    >
-                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <polyline points="3 6 5 6 21 6" />
-                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                      </svg>
-                                    </button>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* MOBILE CARDS VIEW */}
-                <div className="admin-mobile-cards-view">
-                  {filteredProjects.length === 0 ? (
-                    <div className="admin-empty-box">
-                      {projects.length === 0
-                        ? 'Chưa có dữ liệu dự án nào trong hệ thống.'
-                        : 'Không tìm thấy kết quả phù hợp với điều kiện tìm kiếm.'}
-                    </div>
-                  ) : (
-                    filteredProjects.map((p) => {
-                      const isPaid = p.paymentStatus?.toLowerCase().includes('đã thanh toán');
-                      const stageLower = (p.stage || '').toLowerCase();
-                      let stageClass = 'badge-negotiating';
-                      if (stageLower.includes('sản xuất') || stageLower.includes('tiền kỳ') || stageLower.includes('hậu kỳ')) {
-                        stageClass = 'badge-production';
-                      }
-
-                      return (
-                        <div key={p.id} className="admin-mobile-card">
-                          <div className="admin-mobile-card-header">
-                            <span className="admin-code-pill">#{p.id}</span>
-                            <div className="admin-mobile-badges">
-                              <span className={`admin-badge ${stageClass}`}>
-                                <span className="admin-badge-dot" />
-                                {p.stage}
-                              </span>
-                              <span className={`admin-badge ${isPaid ? 'badge-paid' : 'badge-unpaid'}`}>
-                                <span className="admin-badge-dot" />
-                                {p.paymentStatus}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="admin-mobile-card-title">{p.name}</div>
-
-                          <div className="admin-mobile-card-meta">
-                            <span className="admin-brand-tag">🏷️ {p.brand || 'Khách cá nhân'}</span>
-                            {p.service && <span className="admin-assignee-chip">{p.service}</span>}
-                            {p.assignee && (
-                              <span className="admin-assignee-chip">
-                                <span className="admin-assignee-avatar">{(p.assignee || '—')[0].toUpperCase()}</span>
-                                <span>{p.assignee}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="admin-mobile-card-dates">
-                            <span className="admin-date-label">Tiến độ thời gian:</span>
-                            <span>{p.startDate || '—'} → {p.dueDate || '—'}</span>
-                          </div>
-
-                          <div className="admin-mobile-card-footer">
-                            <span className="admin-amount-highlight">{p.value}</span>
-                            <div className="admin-action-btns">
-                              <button
-                                type="button"
-                                className="admin-icon-btn edit"
-                                onClick={(e) => handleOpenEditModal(p, e)}
-                                title="Chỉnh sửa dự án này"
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                </svg>
-                              </button>
-
-                              <button
-                                type="button"
-                                className="admin-icon-btn danger"
-                                onClick={() => {
-                                  setProjectToDelete(p);
-                                  setDeleteConfirmOpen(true);
-                                }}
-                                title="Xóa dự án"
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <polyline points="3 6 5 6 21 6" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                </svg>
-                              </button>
-                            </div>
-                          </div>
+                  {/* Mobile Cards */}
+                  <div className="adm-mobile-list">
+                    {filteredProjects.length === 0 ? (
+                      <div className="adm-mcard">
+                        <div className="adm-empty">
+                          {projects.length === 0 ? 'Chưa có dữ liệu dự án.' : 'Không tìm thấy kết quả phù hợp.'}
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              </motion.div>
-            )}
-
-            {/* TAB 3: FORM SUBMISSIONS */}
-            {activeTab === 'form_submissions' && (
-              <motion.div
-                key="tab-form-submissions"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.25 }}
-              >
-                <div className="admin-hero-heading">
-                  <span className="admin-section-tag">WEBSITE LEADS & LIÊN HỆ</span>
-                  <h2 className="admin-hero-title">Khách Hàng Đã Đăng Ký Tư Vấn</h2>
-                  <p className="admin-hero-desc">
-                    Tổng cộng {filteredSubmissions.length} / {formSubmissions.length} lượt gửi yêu cầu từ website NORE MEDIA
-                  </p>
-                </div>
-
-                {/* Search Bar */}
-                <div className="admin-toolbar-card" style={{ marginBottom: '1.5rem' }}>
-                  <div className="admin-search-box" style={{ maxWidth: '480px' }}>
-                    <svg className="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
-                      type="text"
-                      className="admin-search-input"
-                      placeholder="Tìm kiếm theo Tên, Số điện thoại, Email hoặc Tin nhắn..."
-                      value={formSearchQuery}
-                      onChange={(e) => setFormSearchQuery(e.target.value)}
-                    />
-                  </div>
-
-                  {formSearchQuery && (
-                    <button
-                      type="button"
-                      className="admin-pill-btn"
-                      onClick={() => setFormSearchQuery('')}
-                    >
-                      <span>Xóa tìm kiếm</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Submissions List */}
-                {filteredSubmissions.length === 0 ? (
-                  <div className="admin-table-panel" style={{ padding: '3rem', textAlign: 'center' }}>
-                    <div className="admin-empty-box">
-                      {formSubmissions.length === 0
-                        ? 'Chưa có thông tin gửi form nào từ website.'
-                        : 'Không tìm thấy liên hệ nào phù hợp với từ khóa tìm kiếm.'}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="admin-submissions-grid">
-                    {filteredSubmissions.map((sub, idx) => {
-                      const cleanPhone = (sub.phone || '').replace(/[^\d+]/g, '');
-                      return (
-                        <div key={sub.id || idx} className="admin-submission-card">
-                          <div className="admin-submission-header">
-                            <div className="admin-submission-user">
-                              <span className="admin-submission-avatar">
-                                {(sub.name || 'K')[0].toUpperCase()}
-                              </span>
-                              <div className="admin-submission-user-info">
-                                <span className="admin-submission-name">{sub.name}</span>
-                                <span className="admin-submission-source">
-                                  <span className="admin-live-dot" />
-                                  {sub.source || 'Website Lead'}
-                                </span>
+                      </div>
+                    ) : (
+                      filteredProjects.map((p) => {
+                        const paymentLower = (p.paymentStatus || '').toLowerCase();
+                        const isPaid = paymentLower.includes('đã thanh toán');
+                        const isDeposit = paymentLower.includes('50%') || paymentLower.includes('cọc');
+                        const paymentBadgeClass = isPaid ? 'is-done' : isDeposit ? 'is-warn' : 'is-danger';
+                        return (
+                          <div key={p.id} className="adm-mcard">
+                            <div className="adm-mcard-top">
+                              <span className="adm-code">#{p.id}</span>
+                              <div className="adm-links">
+                                <span className={`adm-badge ${getStageBadgeClass(p.stage)}`}>{p.stage}</span>
+                                <span className={`adm-badge ${paymentBadgeClass}`}>{p.paymentStatus}</span>
                               </div>
                             </div>
-                            <span className="admin-submission-time">
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <circle cx="12" cy="12" r="10" />
-                                <polyline points="12 6 12 12 16 14" />
-                              </svg>
-                              <span>{formatDateTime(sub.submittedAt)}</span>
-                            </span>
-                          </div>
-
-                          <div className="admin-submission-contacts">
-                            {sub.phone && (
-                              <>
-                                <a
-                                  href={`tel:${cleanPhone}`}
-                                  className="admin-contact-link phone"
-                                  title="Gọi điện ngay"
+                            <div className="adm-mcard-title">{p.name}</div>
+                            <div className="adm-sub">
+                              <span>{p.brand || 'Khách cá nhân'}</span>
+                              {p.service && <><span className="adm-dot-sep">·</span><span>{p.service}</span></>}
+                              {p.assignee && <><span className="adm-dot-sep">·</span><span>{p.assignee}</span></>}
+                            </div>
+                            <div className="adm-sub">
+                              <span>{p.startDate || '—'} → {p.dueDate || '—'}</span>
+                            </div>
+                            <div className="adm-mcard-foot">
+                              <span className="adm-amount">{p.value}</span>
+                              <div className="adm-actions">
+                                <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditModal(p, e)} title="Sửa">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="adm-icon-btn is-danger"
+                                  onClick={() => {
+                                    setProjectToDelete(p);
+                                    setDeleteConfirmOpen(true);
+                                  }}
+                                  title="Xóa"
                                 >
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                   </svg>
-                                  <span>{sub.phone}</span>
-                                </a>
-                                <a
-                                  href={`https://zalo.me/${cleanPhone.replace('+', '')}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="admin-contact-link zalo"
-                                  title="Mở nhắn tin Zalo"
-                                >
-                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                                  </svg>
-                                  <span>Nhắn Zalo</span>
-                                </a>
-                              </>
-                            )}
-
-                            {sub.email && (
-                              <a
-                                href={`mailto:${sub.email}`}
-                                className="admin-contact-link email"
-                                title="Gửi email phản hồi"
-                              >
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                                  <polyline points="22,6 12,13 2,6" />
-                                </svg>
-                                <span>{sub.email}</span>
-                              </a>
-                            )}
+                                </button>
+                              </div>
+                            </div>
                           </div>
-
-                          <div className="admin-submission-msg-box">
-                            <span className="admin-msg-tag">Nội dung yêu cầu tư vấn:</span>
-                            <p className="admin-msg-content">{sub.message || '—'}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })
+                    )}
                   </div>
-                )}
-              </motion.div>
-            )}
+                </>
+              )}
 
-            {/* TAB 4: PROJECT PROGRESS */}
-            {activeTab === 'project_progress' && (
-              <motion.div
-                key="tab-project-progress"
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.25 }}
-              >
-                {/* Hero Heading */}
-                <div className="admin-hero-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-                  <div>
-                    <span className="admin-section-tag">TIẾN ĐỘ & CỔNG KHÁCH HÀNG</span>
-                    <h2 className="admin-hero-title">Quản Lý Tiến Độ Dự Án</h2>
-                    <p className="admin-hero-desc">
-                      Cập nhật giai đoạn, mốc công việc (milestones), link demo và tài khoản đăng nhập (Mã Dự Án & PIN) cho khách hàng
-                    </p>
-                  </div>
+              {/* TAB 3: FORM SUBMISSIONS */}
+              {activeTab === 'form_submissions' && (
+                <>
+                  <div className="adm-toolbar">
+                    <div className="adm-search">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input
+                        type="text"
+                        className="adm-search-input"
+                        placeholder="Tìm theo tên, số điện thoại, email, nội dung..."
+                        value={formSearchQuery}
+                        onChange={(e) => setFormSearchQuery(e.target.value)}
+                      />
+                    </div>
 
-                  <button
-                    type="button"
-                    className="admin-btn-primary"
-                    onClick={handleOpenAddProgressModal}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    <span>Thêm Tiến Độ Dự Án</span>
-                  </button>
-                </div>
-
-                {/* Toolbar */}
-                <div className="admin-toolbar-card">
-                  <div className="admin-search-box">
-                    <svg className="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
-                      type="text"
-                      className="admin-search-input"
-                      placeholder="Tìm theo Mã dự án, Tên dự án, Khách hàng, Phụ trách..."
-                      value={progressSearchQuery}
-                      onChange={(e) => setProgressSearchQuery(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="admin-filter-group">
-                    <CustomSelect
-                      value={progressSelectedStage}
-                      onChange={(val) => setProgressSelectedStage(val)}
-                      options={progressStageFilterOptions}
-                      placeholder="Tất cả giai đoạn"
-                    />
-                    {(progressSearchQuery || progressSelectedStage !== 'all') && (
-                      <button
-                        type="button"
-                        className="admin-pill-btn"
-                        onClick={() => {
-                          setProgressSearchQuery('');
-                          setProgressSelectedStage('all');
-                        }}
-                      >
-                        <span>Xóa bộ lọc</span>
+                    {formSearchQuery && (
+                      <button type="button" className="adm-btn" onClick={() => setFormSearchQuery('')}>
+                        Xóa tìm kiếm
                       </button>
                     )}
                   </div>
-                </div>
 
-                {/* DESKTOP TABLE VIEW */}
-                <div className="admin-desktop-table-view admin-table-panel">
-                  <table className="admin-compact-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: '28%' }}>Dự Án & Khách Hàng</th>
-                        <th style={{ width: '20%' }}>Mã PIN & Truy Cập</th>
-                        <th style={{ width: '22%' }}>Giai Đoạn & Tiến Độ</th>
-                        <th style={{ width: '20%' }}>Tài Liệu & Ghi Chú</th>
-                        <th style={{ width: '10%', textAlign: 'right' }}>Thao Tác</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredProgress.length === 0 ? (
-                        <tr>
-                          <td colSpan={5}>
-                            <div className="admin-empty-box">
-                              {projectProgress.length === 0
-                                ? 'Chưa có dự án nào trong bảng Tiến Độ.'
-                                : 'Không tìm thấy kết quả phù hợp với điều kiện tìm kiếm.'}
+                  {filteredSubmissions.length === 0 ? (
+                    <div className="adm-panel">
+                      <div className="adm-empty">
+                        {formSubmissions.length === 0
+                          ? 'Chưa có thông tin gửi form nào từ website.'
+                          : 'Không tìm thấy liên hệ phù hợp.'}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="adm-leads-grid">
+                      {filteredSubmissions.map((sub, idx) => {
+                        const cleanPhone = (sub.phone || '').replace(/[^\d+]/g, '');
+                        return (
+                          <article key={sub.id || idx} className="adm-lead-card">
+                            <div className="adm-lead-head">
+                              <div className="adm-lead-person">
+                                <span className="adm-lead-avatar" aria-hidden="true">
+                                  {(sub.name || 'K')[0].toUpperCase()}
+                                </span>
+                                <div>
+                                  <div className="adm-lead-name">{sub.name}</div>
+                                  <div className="adm-lead-source">{sub.source || 'Website'}</div>
+                                </div>
+                              </div>
+                              <span className="adm-lead-time">{formatDateTime(sub.submittedAt)}</span>
                             </div>
-                          </td>
+
+                            <div className="adm-lead-contacts">
+                              {sub.phone && (
+                                <>
+                                  <a href={`tel:${cleanPhone}`} className="adm-contact-pill">
+                                    <span>Gọi {sub.phone}</span>
+                                  </a>
+                                  <a
+                                    href={`https://zalo.me/${cleanPhone.replace('+', '')}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="adm-contact-pill"
+                                  >
+                                    <span>Zalo</span>
+                                  </a>
+                                </>
+                              )}
+                              {sub.email && (
+                                <a href={`mailto:${sub.email}`} className="adm-contact-pill">
+                                  <span>{sub.email}</span>
+                                </a>
+                              )}
+                            </div>
+
+                            <p className="adm-lead-msg">{sub.message || '—'}</p>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* TAB 4: PROJECT PROGRESS */}
+              {activeTab === 'project_progress' && (
+                <>
+                  <div className="adm-toolbar">
+                    <div className="adm-search">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input
+                        type="text"
+                        className="adm-search-input"
+                        placeholder="Tìm mã dự án, tên dự án, khách hàng..."
+                        value={progressSearchQuery}
+                        onChange={(e) => setProgressSearchQuery(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="adm-filters">
+                      <CustomSelect
+                        pill
+                        direction="down"
+                        value={progressSelectedStage}
+                        onChange={(val) => setProgressSelectedStage(val)}
+                        options={progressStageFilterOptions}
+                        placeholder="Tất cả giai đoạn"
+                      />
+                      {(progressSearchQuery || progressSelectedStage !== 'all') && (
+                        <button
+                          type="button"
+                          className="adm-btn"
+                          onClick={() => {
+                            setProgressSearchQuery('');
+                            setProgressSelectedStage('all');
+                          }}
+                        >
+                          Xóa bộ lọc
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div
+                    className="adm-table-wrap"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Bảng theo dõi tiến độ dự án"
+                  >
+                    <table className="adm-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '28%' }}>Dự án & Khách hàng</th>
+                          <th style={{ width: '20%' }}>Mã PIN & Truy cập</th>
+                          <th style={{ width: '22%' }}>Giai đoạn & Tiến độ</th>
+                          <th style={{ width: '20%' }}>Tài liệu & Ghi chú</th>
+                          <th style={{ width: '10%', textAlign: 'right' }}>Thao tác</th>
                         </tr>
-                      ) : (
-                        filteredProgress.map((item) => {
-                          const isPinShown = visiblePins.has(item.projectCode);
-                          const isItemOverdue = isProjectOverdue(item.dueDate, item.stage, item.progress, item.milestones);
-                          return (
-                            <tr key={item.projectCode}>
-                              {/* Cột 1: Mã dự án + Tên + Khách/Brand + Dịch vụ */}
-                              <td>
-                                <div className="admin-cell-stack">
-                                  <div className="admin-cell-title-row">
-                                    <span className="admin-code-pill">{item.projectCode}</span>
-                                    <span className="admin-cell-main">{item.projectName}</span>
-                                  </div>
-                                  <div className="admin-cell-sub">
-                                    <span className="admin-brand-tag">🏷️ {item.clientBrand || 'Khách cá nhân'}</span>
-                                    {item.service && (
-                                      <span className="admin-assignee-chip" style={{ marginLeft: '0.4rem' }}>
-                                        <span>{item.service}</span>
-                                      </span>
-                                    )}
-                                    {item.assignee && (
-                                      <span className="admin-assignee-chip" style={{ marginLeft: '0.4rem' }}>
-                                        <span className="admin-assignee-avatar">
-                                          {item.assignee[0].toUpperCase()}
-                                        </span>
-                                        <span>{item.assignee}</span>
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </td>
+                      </thead>
+                      <tbody>
+                        {filteredProgress.length === 0 ? (
+                          <tr>
+                            <td colSpan={5}>
+                              <div className="adm-empty">
+                                {projectProgress.length === 0
+                                  ? 'Chưa có dự án nào trong bảng Tiến Độ.'
+                                  : 'Không tìm thấy kết quả phù hợp.'}
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredProgress.map((item) => {
+                            const isPinShown = visiblePins.has(item.projectCode);
+                            const isItemOverdue = isProjectOverdue(item.dueDate, item.stage, item.progress, item.milestones);
+                            const doneMs = (item.milestones || []).filter((m) => m.status === 'completed').length;
+                            const totalMs = (item.milestones || []).length;
+                            const pct = Math.min(100, Math.max(0, Number(item.progress) || 0));
+                            const safeDemoUrl = sanitizeExternalUrl(item.demoUrl);
+                            const safeFinalUrl = sanitizeExternalUrl(item.finalUrl);
 
-                              {/* Cột 2: Mã PIN & Truy Cập */}
-                              <td>
-                                <div className="admin-cell-stack">
-                                  <div className="admin-pin-chip">
-                                    <span style={{ color: 'var(--portal-text-muted)', fontSize: '0.74rem' }}>PIN:</span>
-                                    <span style={{ fontWeight: 700, letterSpacing: isPinShown ? '0.08em' : '0.15em', color: 'var(--portal-text)' }}>
-                                      {isPinShown ? item.pin : '••••••'}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      className="admin-pin-toggle-btn"
-                                      onClick={() => togglePinVisibility(item.projectCode)}
-                                      title={isPinShown ? 'Ẩn mã PIN' : 'Hiện mã PIN'}
-                                    >
-                                      {isPinShown ? (
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                                          <line x1="1" y1="1" x2="23" y2="23" />
-                                        </svg>
-                                      ) : (
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                          <circle cx="12" cy="12" r="3" />
-                                        </svg>
-                                      )}
-                                    </button>
+                            return (
+                              <tr key={item.projectCode}>
+                                <td>
+                                  <div className="adm-cell-stack">
+                                    <div className="adm-cell-title">
+                                      <span className="adm-code">{item.projectCode}</span>
+                                      <span className="adm-name">{item.projectName}</span>
+                                    </div>
+                                    <div className="adm-sub">
+                                      <span>{item.clientBrand || 'Khách cá nhân'}</span>
+                                      {item.service && <><span className="adm-dot-sep">·</span><span>{item.service}</span></>}
+                                      {item.assignee && <><span className="adm-dot-sep">·</span><span>{item.assignee}</span></>}
+                                    </div>
                                   </div>
-                                  <div>
+                                </td>
+
+                                <td>
+                                  <div className="adm-cell-stack" style={{ gap: '0.4rem' }}>
+                                    <div className="adm-pin-box">
+                                      <span style={{ color: 'var(--p-text-3)', fontSize: '0.7rem' }}>PIN</span>
+                                      <span style={{ fontWeight: 600, letterSpacing: isPinShown ? '0.06em' : '0.14em' }}>
+                                        {isPinShown ? item.pin : '••••••'}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className="adm-pin-eye"
+                                        onClick={() => togglePinVisibility(item.projectCode)}
+                                        title={isPinShown ? 'Ẩn mã PIN' : 'Hiện mã PIN'}
+                                      >
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                          {isPinShown ? (
+                                            <>
+                                              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                                              <line x1="1" y1="1" x2="23" y2="23" />
+                                            </>
+                                          ) : (
+                                            <>
+                                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                              <circle cx="12" cy="12" r="3" />
+                                            </>
+                                          )}
+                                        </svg>
+                                      </button>
+                                    </div>
+
                                     <button
                                       type="button"
-                                      className={`admin-copy-creds-btn ${copiedPinCode === item.projectCode ? 'is-copied' : ''}`}
+                                      className={`adm-copy-btn${copiedPinCode === item.projectCode ? ' is-copied' : ''}`}
                                       onClick={() => handleCopyClientCredentials(item)}
-                                      title="Sao chép toàn bộ thông tin đăng nhập gửi cho khách"
                                     >
-                                      {copiedPinCode === item.projectCode ? (
-                                        <>
-                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                            <polyline points="20 6 9 17 4 12" />
-                                          </svg>
-                                          <span>Đã chép!</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                          </svg>
-                                          <span>Sao chép thông tin</span>
-                                        </>
-                                      )}
+                                      <span>{copiedPinCode === item.projectCode ? 'Đã sao chép' : 'Sao chép link & PIN'}</span>
                                     </button>
                                   </div>
-                                </div>
-                              </td>
+                                </td>
 
-                              {/* Cột 3: Giai Đoạn & Tiến Độ */}
-                              <td>
-                                <div className="admin-cell-stack">
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-                                    <span className={`admin-badge ${getStageBadgeClass(item.stage)}`}>
-                                      <span className="admin-badge-dot" />
-                                      {item.stage}
-                                    </span>
-                                    <span className="admin-milestone-chip">
-                                      ✓ {(item.milestones || []).filter((m) => m.status === 'completed').length}/{(item.milestones || []).length} mốc
-                                    </span>
-                                  </div>
-                                  <div className="admin-progress-meter-wrap" style={{ marginTop: '0.4rem' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '0.2rem' }}>
-                                      <span style={{ color: 'var(--portal-text-muted)' }}>Tiến độ:</span>
-                                      <span style={{ color: 'var(--portal-text)', fontWeight: 700 }}>{item.progress}%</span>
+                                <td>
+                                  <div className="adm-cell-stack" style={{ gap: '0.45rem' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+                                      <span className={`adm-badge ${getStageBadgeClass(item.stage)}`}>
+                                        <span className="adm-badge-dot" />
+                                        {item.stage}
+                                      </span>
+                                      <span style={{ fontSize: '0.73rem', color: 'var(--p-text-3)', fontVariantNumeric: 'tabular-nums' }}>
+                                        {doneMs}/{totalMs} mốc
+                                      </span>
                                     </div>
-                                    <div className="admin-progress-meter-track">
-                                      <div
-                                        className="admin-progress-meter-fill"
-                                        style={{ width: `${Math.min(100, Math.max(0, Number(item.progress) || 0))}%` }}
-                                      />
-                                    </div>
-                                  </div>
-                                </div>
-                              </td>
-
-                              {/* Cột 4: Tài Liệu & Ghi Chú */}
-                              <td>
-                                <div className="admin-cell-stack">
-                                  {(() => {
-                                    const safeDemoUrl = sanitizeExternalUrl(item.demoUrl);
-                                    const safeFinalUrl = sanitizeExternalUrl(item.finalUrl);
-                                    return (
-                                      <div className="admin-links-cell">
-                                        {safeDemoUrl ? (
-                                          <a
-                                            href={safeDemoUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="admin-link-pill demo"
-                                            title={safeDemoUrl}
-                                          >
-                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                                              <polyline points="15 3 21 3 21 9" />
-                                              <line x1="10" y1="14" x2="21" y2="3" />
-                                            </svg>
-                                            <span>Demo</span>
-                                          </a>
-                                        ) : null}
-                                        {safeFinalUrl ? (
-                                          <a
-                                            href={safeFinalUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="admin-link-pill final"
-                                            title={safeFinalUrl}
-                                          >
-                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                              <polyline points="7 10 12 15 17 10" />
-                                              <line x1="12" y1="15" x2="12" y2="3" />
-                                            </svg>
-                                            <span>Final</span>
-                                          </a>
-                                        ) : null}
-                                        {!safeDemoUrl && !safeFinalUrl && (
-                                          <span className="admin-empty-link">Chưa cập nhật link</span>
-                                        )}
+                                    <div>
+                                      <div className="adm-progress-row">
+                                        <span>Hoàn thành</span>
+                                        <strong style={{ color: 'var(--p-text)' }}>{pct}%</strong>
                                       </div>
-                                    );
-                                  })()}
-
-                                  {item.notes ? (
-                                    <div className="admin-progress-notes" title={item.notes}>
-                                      "{item.notes}"
+                                      <div className="adm-bar-track">
+                                        <div
+                                          className={`adm-bar-fill${pct === 100 ? ' is-done' : ''}`}
+                                          style={{ width: `${pct}%` }}
+                                        />
+                                      </div>
                                     </div>
-                                  ) : null}
-
-                                  <div style={{ fontSize: '0.72rem', color: isItemOverdue ? 'var(--portal-amber)' : 'var(--portal-text-muted)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                                    {item.startDate || item.dueDate ? (
-                                      <span>{item.startDate || '—'} → {item.dueDate || '—'}</span>
-                                    ) : (
-                                      <span>Chưa đặt hạn</span>
-                                    )}
-                                    {isItemOverdue && <span className="admin-card-overdue-tag">⚠️ Quá hạn</span>}
                                   </div>
-                                </div>
-                              </td>
+                                </td>
 
-                              {/* Cột 5: Thao Tác */}
-                              <td style={{ textAlign: 'right' }}>
-                                <div className="admin-cell-stack" style={{ alignItems: 'flex-end' }}>
-                                  <div className="admin-action-btns">
+                                <td>
+                                  <div className="adm-cell-stack" style={{ gap: '0.35rem' }}>
+                                    <div className="adm-links">
+                                      {safeDemoUrl && (
+                                        <a href={safeDemoUrl} target="_blank" rel="noopener noreferrer" className="adm-link-tag">
+                                          Demo
+                                        </a>
+                                      )}
+                                      {safeFinalUrl && (
+                                        <a href={safeFinalUrl} target="_blank" rel="noopener noreferrer" className="adm-link-tag is-final">
+                                          Final
+                                        </a>
+                                      )}
+                                      {!safeDemoUrl && !safeFinalUrl && (
+                                        <span style={{ fontSize: '0.74rem', color: 'var(--p-text-3)' }}>Chưa có link</span>
+                                      )}
+                                    </div>
+
+                                    {item.notes && (
+                                      <div className="adm-notes-preview" title={item.notes}>
+                                        {item.notes}
+                                      </div>
+                                    )}
+
+                                    <div className="adm-sub">
+                                      <span>{item.startDate || '—'} → {item.dueDate || '—'}</span>
+                                      {isItemOverdue && <span className="adm-overdue-text">Quá hạn</span>}
+                                    </div>
+                                  </div>
+                                </td>
+
+                                <td style={{ textAlign: 'right' }}>
+                                  <div className="adm-actions">
                                     <button
                                       type="button"
-                                      className="admin-icon-btn edit"
+                                      className="adm-icon-btn"
                                       onClick={(e) => handleOpenEditProgressModal(item, e)}
                                       title="Chỉnh sửa tiến độ"
                                     >
-                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                                       </svg>
                                     </button>
-
                                     <button
                                       type="button"
-                                      className="admin-icon-btn danger"
+                                      className="adm-icon-btn is-danger"
                                       onClick={() => {
                                         setProgressToDelete(item);
                                         setDeleteProgressConfirmOpen(true);
                                       }}
                                       title="Xóa tiến độ"
                                     >
-                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <polyline points="3 6 5 6 21 6" />
                                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                                       </svg>
                                     </button>
                                   </div>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-                {/* MOBILE CARDS VIEW */}
-                <div className="admin-mobile-cards-view">
-                  {filteredProgress.length === 0 ? (
-                    <div className="admin-empty-box">
-                      {projectProgress.length === 0
-                        ? 'Chưa có dự án nào trong bảng Tiến Độ.'
-                        : 'Không tìm thấy kết quả phù hợp với điều kiện tìm kiếm.'}
-                    </div>
-                  ) : (
-                    filteredProgress.map((item) => {
-                      const isPinShown = visiblePins.has(item.projectCode);
-                      const isItemOverdue = isProjectOverdue(item.dueDate, item.stage, item.progress, item.milestones);
+                  {/* Mobile Cards */}
+                  <div className="adm-mobile-list">
+                    {filteredProgress.length === 0 ? (
+                      <div className="adm-mcard">
+                        <div className="adm-empty">
+                          {projectProgress.length === 0
+                            ? 'Chưa có dự án nào trong bảng Tiến Độ.'
+                            : 'Không tìm thấy kết quả phù hợp.'}
+                        </div>
+                      </div>
+                    ) : (
+                      filteredProgress.map((item) => {
+                        const isPinShown = visiblePins.has(item.projectCode);
+                        const isItemOverdue = isProjectOverdue(item.dueDate, item.stage, item.progress, item.milestones);
+                        const doneMs = (item.milestones || []).filter((m) => m.status === 'completed').length;
+                        const totalMs = (item.milestones || []).length;
+                        const pct = Math.min(100, Math.max(0, Number(item.progress) || 0));
+                        const safeDemoUrl = sanitizeExternalUrl(item.demoUrl);
+                        const safeFinalUrl = sanitizeExternalUrl(item.finalUrl);
 
-                      return (
-                        <div key={item.projectCode} className="admin-mobile-card">
-                          <div className="admin-mobile-card-header">
-                            <span className="admin-code-pill">{item.projectCode}</span>
-                            <div className="admin-pin-chip">
-                              <span style={{ color: 'var(--portal-text-muted)', fontSize: '0.74rem' }}>PIN:</span>
-                              <span style={{ fontWeight: 700, letterSpacing: isPinShown ? '0.08em' : '0.15em', color: 'var(--portal-text)' }}>
-                                {isPinShown ? item.pin : '••••••'}
-                              </span>
-                              <button
-                                type="button"
-                                className="admin-pin-toggle-btn"
-                                onClick={() => togglePinVisibility(item.projectCode)}
-                                title={isPinShown ? 'Ẩn mã PIN' : 'Hiện mã PIN'}
-                              >
-                                {isPinShown ? (
-                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                                    <line x1="1" y1="1" x2="23" y2="23" />
-                                  </svg>
-                                ) : (
+                        return (
+                          <div key={item.projectCode} className="adm-mcard">
+                            <div className="adm-mcard-top">
+                              <span className="adm-code">{item.projectCode}</span>
+                              <div className="adm-pin-box">
+                                <span style={{ color: 'var(--p-text-3)', fontSize: '0.7rem' }}>PIN</span>
+                                <span>{isPinShown ? item.pin : '••••••'}</span>
+                                <button
+                                  type="button"
+                                  className="adm-pin-eye"
+                                  onClick={() => togglePinVisibility(item.projectCode)}
+                                >
                                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                                     <circle cx="12" cy="12" r="3" />
                                   </svg>
-                                )}
-                              </button>
+                                </button>
+                              </div>
+                              <span className={`adm-badge ${getStageBadgeClass(item.stage)}`}>{item.stage}</span>
                             </div>
-                            <span className={`admin-badge ${getStageBadgeClass(item.stage)}`}>
-                              <span className="admin-badge-dot" />
-                              {item.stage}
-                            </span>
-                          </div>
 
-                          <div className="admin-mobile-card-title">{item.projectName}</div>
+                            <div className="adm-mcard-title">{item.projectName}</div>
 
-                          <div className="admin-mobile-card-meta">
-                            <span className="admin-brand-tag">🏷️ {item.clientBrand || 'Khách cá nhân'}</span>
-                            {item.service && <span className="admin-assignee-chip">{item.service}</span>}
-                            {item.assignee && (
-                              <span className="admin-assignee-chip">
-                                <span className="admin-assignee-avatar">{(item.assignee || '—')[0].toUpperCase()}</span>
-                                <span>{item.assignee}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Progress bar */}
-                          <div className="admin-mobile-card-progress">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', marginBottom: '0.3rem' }}>
-                              <span style={{ color: 'var(--portal-text-muted)' }}>
-                                Tiến độ: <strong style={{ color: 'var(--portal-text)' }}>{item.progress}%</strong>
-                              </span>
-                              <span className="admin-milestone-chip">
-                                ✓ {(item.milestones || []).filter((m) => m.status === 'completed').length}/{(item.milestones || []).length} mốc
-                              </span>
+                            <div className="adm-sub">
+                              <span>{item.clientBrand || 'Khách cá nhân'}</span>
+                              {item.service && <><span className="adm-dot-sep">·</span><span>{item.service}</span></>}
+                              {item.assignee && <><span className="adm-dot-sep">·</span><span>{item.assignee}</span></>}
                             </div>
-                            <div className="admin-progress-meter-track">
-                              <div
-                                className="admin-progress-meter-fill"
-                                style={{ width: `${Math.min(100, Math.max(0, Number(item.progress) || 0))}%` }}
-                              />
+
+                            <div>
+                              <div className="adm-progress-row">
+                                <span>{doneMs}/{totalMs} mốc</span>
+                                <strong style={{ color: 'var(--p-text)' }}>{pct}%</strong>
+                              </div>
+                              <div className="adm-bar-track">
+                                <div className={`adm-bar-fill${pct === 100 ? ' is-done' : ''}`} style={{ width: `${pct}%` }} />
+                              </div>
                             </div>
-                          </div>
 
-                          {/* Dates row */}
-                          <div className="admin-mobile-card-dates">
-                            <span>Kế hoạch: {item.startDate || '—'} → {item.dueDate || 'Chưa đặt hạn'}</span>
-                            {isItemOverdue && <span className="admin-card-overdue-tag">⚠️ Quá hạn</span>}
-                          </div>
+                            <div className="adm-sub">
+                              <span>{item.startDate || '—'} → {item.dueDate || '—'}</span>
+                              {isItemOverdue && <span className="adm-overdue-text">Quá hạn</span>}
+                            </div>
 
-                          {/* Deliverable links */}
-                          {(() => {
-                            const safeDemoUrl = sanitizeExternalUrl(item.demoUrl);
-                            const safeFinalUrl = sanitizeExternalUrl(item.finalUrl);
-                            return (safeDemoUrl || safeFinalUrl) ? (
-                              <div className="admin-links-cell" style={{ marginTop: '0.5rem' }}>
+                            {(safeDemoUrl || safeFinalUrl) && (
+                              <div className="adm-links">
                                 {safeDemoUrl && (
-                                  <a href={safeDemoUrl} target="_blank" rel="noopener noreferrer" className="admin-link-pill demo">
+                                  <a href={safeDemoUrl} target="_blank" rel="noopener noreferrer" className="adm-link-tag">
                                     Demo
                                   </a>
                                 )}
                                 {safeFinalUrl && (
-                                  <a href={safeFinalUrl} target="_blank" rel="noopener noreferrer" className="admin-link-pill final">
-                                    Final Master
+                                  <a href={safeFinalUrl} target="_blank" rel="noopener noreferrer" className="adm-link-tag is-final">
+                                    Final
                                   </a>
                                 )}
                               </div>
-                            ) : null;
-                          })()}
+                            )}
 
-                          {/* Studio notes if any */}
-                          {item.notes && (
-                            <div className="admin-progress-notes" style={{ marginTop: '0.45rem' }}>
-                              "{item.notes}"
-                            </div>
-                          )}
-
-                          {/* Action group */}
-                          <div className="admin-mobile-card-footer" style={{ marginTop: '0.85rem' }}>
-                            <button
-                              type="button"
-                              className={`admin-copy-creds-btn ${copiedPinCode === item.projectCode ? 'is-copied' : ''}`}
-                              onClick={() => handleCopyClientCredentials(item)}
-                              title="Sao chép toàn bộ thông tin đăng nhập gửi cho khách"
-                            >
-                              {copiedPinCode === item.projectCode ? (
-                                <>
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                    <polyline points="20 6 9 17 4 12" />
-                                  </svg>
-                                  <span>Đã chép!</span>
-                                </>
-                              ) : (
-                                <>
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                  </svg>
-                                  <span>Sao chép thông tin</span>
-                                </>
-                              )}
-                            </button>
-
-                            <div className="admin-action-btns">
+                            <div className="adm-mcard-foot">
                               <button
                                 type="button"
-                                className="admin-icon-btn edit"
-                                onClick={(e) => handleOpenEditProgressModal(item, e)}
-                                title="Chỉnh sửa tiến độ"
+                                className={`adm-copy-btn${copiedPinCode === item.projectCode ? ' is-copied' : ''}`}
+                                onClick={() => handleCopyClientCredentials(item)}
                               >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                </svg>
+                                {copiedPinCode === item.projectCode ? 'Đã sao chép' : 'Sao chép link & PIN'}
                               </button>
-
-                              <button
-                                type="button"
-                                className="admin-icon-btn danger"
-                                onClick={() => {
-                                  setProgressToDelete(item);
-                                  setDeleteProgressConfirmOpen(true);
-                                }}
-                                title="Xóa tiến độ"
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <polyline points="3 6 5 6 21 6" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                </svg>
-                              </button>
+                              <div className="adm-actions">
+                                <button type="button" className="adm-icon-btn" onClick={(e) => handleOpenEditProgressModal(item, e)} title="Sửa">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                  </svg>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="adm-icon-btn is-danger"
+                                  onClick={() => {
+                                    setProgressToDelete(item);
+                                    setDeleteProgressConfirmOpen(true);
+                                  }}
+                                  title="Xóa"
+                                >
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                  </svg>
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </motion.div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      {/* TOAST */}
+      {toast && (
+        <div className={`adm-toast ${toast.type === 'error' ? 'is-error' : 'is-success'}`} role="status">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            {toast.type === 'error' ? (
+              <>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </>
+            ) : (
+              <polyline points="20 6 9 17 4 12" />
             )}
-          </AnimatePresence>
-        )}
-      </main>
+          </svg>
+          <span>{toast.message}</span>
+        </div>
+      )}
 
       {/* MODAL: ADD / EDIT PROJECT */}
       {modalOpen && (
         <div
-          className="admin-modal-backdrop"
+          className="adm-modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="project-modal-title"
           onClick={handleRequestCloseProjectModal}
         >
-          <motion.div
-            ref={projectModalRef}
-            className="admin-modal-dialog"
-            onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-          >
-            <div className="admin-modal-header">
-              <h3 id="project-modal-title" className="admin-modal-title">
-                {modalMode === 'edit' ? `Chỉnh Sửa Dự Án #${formData.id}` : 'Thêm Dự Án Mới'}
+          <div ref={projectModalRef} className="adm-modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="adm-modal-header">
+              <h3 id="project-modal-title" className="adm-modal-title">
+                {modalMode === 'edit' ? `Chỉnh sửa dự án #${formData.id}` : 'Thêm dự án mới'}
               </h3>
               <button
                 type="button"
-                className="admin-modal-close"
+                className="adm-modal-close"
                 onClick={handleRequestCloseProjectModal}
                 disabled={formSaving}
-                title="Đóng cửa sổ"
+                aria-label="Đóng"
               >
-                ✕
+                ×
               </button>
             </div>
 
             <form onSubmit={handleSaveProject} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-              <div className="admin-modal-body">
-                {formError && (
-                  <div className="admin-alert-error" style={{ marginBottom: '1rem' }}>
-                    {formError}
-                  </div>
-                )}
+              <div className="adm-modal-body">
+                {formError && <div className="adm-alert-error">{formError}</div>}
 
-                <div className="admin-modal-grid">
-                  <div className="admin-modal-field">
-                    <label>Mã KH / Dự Án</label>
+                <div className="adm-modal-grid">
+                  <div className="adm-field">
+                    <label>Mã KH / Dự án</label>
                     <input
                       type="text"
-                      className="admin-modal-input"
+                      className="adm-input"
                       value={formData.id}
                       onChange={(e) => setFormData({ ...formData, id: e.target.value })}
                       required
                     />
                   </div>
-
-                  <div className="admin-modal-field">
-                    <label>Tên Khách Hàng *</label>
+                  <div className="adm-field">
+                    <label>Tên khách hàng *</label>
                     <input
                       type="text"
-                      className="admin-modal-input"
-                      placeholder="VD: Nguyễn Văn A..."
+                      className="adm-input"
+                      placeholder="VD: Nguyễn Văn A"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       required
@@ -2260,48 +1799,46 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </div>
                 </div>
 
-                <div className="admin-modal-grid">
-                  <div className="admin-modal-field">
-                    <label>Thương Hiệu</label>
+                <div className="adm-modal-grid">
+                  <div className="adm-field">
+                    <label>Thương hiệu</label>
                     <input
                       type="text"
-                      className="admin-modal-input"
-                      placeholder="VD: Vinamilk, ACTS, Nore..."
+                      className="adm-input"
+                      placeholder="VD: ACTS, Nore..."
                       value={formData.brand}
                       onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
                     />
                   </div>
-
-                  <div className="admin-modal-field">
-                    <label>Dịch Vụ / Thể Loại</label>
+                  <div className="adm-field">
+                    <label>Dịch vụ / Thể loại</label>
                     <CustomSelect
                       direction="auto"
                       value={formData.service}
                       onChange={(val) => setFormData({ ...formData, service: val })}
                       options={serviceOptions}
-                      allowCustom={true}
-                      placeholder="Chọn hoặc nhập thể loại..."
+                      allowCustom
+                      placeholder="Chọn hoặc nhập thể loại"
                     />
                   </div>
                 </div>
 
-                <div className="admin-modal-grid">
-                  <div className="admin-modal-field">
-                    <label>Người Phụ Trách</label>
+                <div className="adm-modal-grid">
+                  <div className="adm-field">
+                    <label>Người phụ trách</label>
                     <input
                       type="text"
-                      className="admin-modal-input"
-                      placeholder="VD: Vũ Thành, Đức Thuận..."
+                      className="adm-input"
+                      placeholder="VD: Vũ Thành"
                       value={formData.assignee}
                       onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
                     />
                   </div>
-
-                  <div className="admin-modal-field">
-                    <label>Giá Trị Hợp Đồng</label>
+                  <div className="adm-field">
+                    <label>Giá trị hợp đồng</label>
                     <input
                       type="text"
-                      className="admin-modal-input"
+                      className="adm-input"
                       placeholder="VD: 15.000.000 ₫"
                       value={formData.value}
                       onChange={(e) => setFormData({ ...formData, value: e.target.value })}
@@ -2309,9 +1846,9 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </div>
                 </div>
 
-                <div className="admin-modal-grid">
-                  <div className="admin-modal-field">
-                    <label>Giai Đoạn Dự Án</label>
+                <div className="adm-modal-grid">
+                  <div className="adm-field">
+                    <label>Giai đoạn dự án</label>
                     <CustomSelect
                       direction="up"
                       value={formData.stage}
@@ -2319,9 +1856,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                       options={allStageOptions}
                     />
                   </div>
-
-                  <div className="admin-modal-field">
-                    <label>Trạng Thái Thanh Toán</label>
+                  <div className="adm-field">
+                    <label>Trạng thái thanh toán</label>
                     <CustomSelect
                       direction="up"
                       value={formData.paymentStatus}
@@ -2331,184 +1867,126 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </div>
                 </div>
 
-                <div className="admin-modal-grid">
-                  <div className="admin-modal-field">
-                    <label>Ngày Bắt Đầu</label>
+                <div className="adm-modal-grid">
+                  <div className="adm-field">
+                    <label>Ngày bắt đầu</label>
                     <DatePicker
                       value={formData.startDate}
                       onChange={(val) => setFormData({ ...formData, startDate: val })}
-                      placeholder="VD: 10/10/2026"
                       direction="up"
                     />
                   </div>
-
-                  <div className="admin-modal-field">
-                    <label>Hạn Hoàn Thành</label>
+                  <div className="adm-field">
+                    <label>Hạn hoàn thành</label>
                     <DatePicker
                       value={formData.dueDate}
                       onChange={(val) => setFormData({ ...formData, dueDate: val })}
-                      placeholder="VD: 25/10/2026"
                       direction="up"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="admin-modal-footer">
-                <button
-                  type="button"
-                  className="admin-pill-btn"
-                  onClick={handleRequestCloseProjectModal}
-                  disabled={formSaving}
-                >
-                  Hủy Bỏ
+              <div className="adm-modal-footer">
+                <button type="button" className="adm-btn" onClick={handleRequestCloseProjectModal} disabled={formSaving}>
+                  Hủy
                 </button>
-
-                <button
-                  type="submit"
-                  className="admin-btn-add"
-                  disabled={formSaving}
-                >
-                  {formSaving ? 'Đang lưu dữ liệu...' : (modalMode === 'edit' ? 'Lưu Thay Đổi' : 'Thêm Dự Án')}
+                <button type="submit" className="adm-btn adm-btn-primary" disabled={formSaving}>
+                  {formSaving ? 'Đang lưu...' : (modalMode === 'edit' ? 'Lưu thay đổi' : 'Thêm dự án')}
                 </button>
               </div>
             </form>
-          </motion.div>
+          </div>
         </div>
       )}
 
-      {/* CONFIRM DELETE DIALOG */}
+      {/* CONFIRM DELETE PROJECT */}
       {deleteConfirmOpen && projectToDelete && (
         <div
-          className="admin-modal-backdrop"
+          className="adm-modal-backdrop"
           role="dialog"
           aria-modal="true"
           onClick={() => !deleting && setDeleteConfirmOpen(false)}
         >
-          <motion.div
-            className="admin-modal-dialog"
-            style={{ maxWidth: '440px' }}
-            onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <div className="admin-modal-header">
-              <h3 className="admin-modal-title">Xác Nhận Xóa Dự Án</h3>
+          <div className="adm-modal-dialog" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="adm-modal-header">
+              <h3 className="adm-modal-title">Xác nhận xóa dự án</h3>
               <button
                 type="button"
-                className="admin-modal-close"
+                className="adm-modal-close"
                 onClick={() => setDeleteConfirmOpen(false)}
                 disabled={deleting}
               >
-                ✕
+                ×
               </button>
             </div>
-
-            <div className="admin-modal-body" style={{ fontSize: '0.92rem', color: 'var(--portal-text-secondary)', lineHeight: 1.6 }}>
-              <p>
-                Bạn có chắc chắn muốn xóa dự án <strong>#{projectToDelete.id} — {projectToDelete.name}</strong> không?
+            <div className="adm-modal-body" style={{ fontSize: '0.88rem', color: 'var(--p-text-2)' }}>
+              <p style={{ margin: 0 }}>
+                Bạn có chắc muốn xóa dự án <strong style={{ color: 'var(--p-text)' }}>#{projectToDelete.id} — {projectToDelete.name}</strong>?
               </p>
-              <p style={{ color: 'var(--portal-danger)', fontSize: '0.82rem', margin: 0 }}>
-                ⚠️ Thao tác này sẽ xóa vĩnh viễn thông tin dự án khỏi hệ thống quản lý của NORE MEDIA.
+              <p style={{ margin: 0, color: 'var(--p-red)', fontSize: '0.8rem' }}>
+                Thao tác này sẽ xóa vĩnh viễn dữ liệu khỏi Google Sheets.
               </p>
             </div>
-
-            <div className="admin-modal-footer">
-              <button
-                type="button"
-                className="admin-pill-btn"
-                onClick={() => setDeleteConfirmOpen(false)}
-                disabled={deleting}
-              >
+            <div className="adm-modal-footer">
+              <button type="button" className="adm-btn" onClick={() => setDeleteConfirmOpen(false)} disabled={deleting}>
                 Hủy
               </button>
-
-              <button
-                type="button"
-                className="admin-icon-btn danger"
-                style={{ width: 'auto', padding: '0.65rem 1.25rem', borderRadius: '999px', fontWeight: 700 }}
-                onClick={handleDeleteConfirm}
-                disabled={deleting}
-              >
-                {deleting ? 'Đang xóa...' : 'Xác Nhận Xóa'}
+              <button type="button" className="adm-btn adm-btn-danger" onClick={handleDeleteConfirm} disabled={deleting}>
+                {deleting ? 'Đang xóa...' : 'Xác nhận xóa'}
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
 
-      {/* MODAL: ADD / EDIT PROJECT PROGRESS (GROUPED SECTIONS + CONSISTENCY CHECKS) */}
+      {/* MODAL: ADD / EDIT PROJECT PROGRESS */}
       {progressModalOpen && (
         <div
-          className="admin-modal-backdrop"
+          className="adm-modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="progress-modal-title"
           onClick={handleRequestCloseProgressModal}
         >
-          <motion.div
+          <div
             ref={progressModalRef}
-            className="admin-modal-dialog"
+            className="adm-modal-dialog"
+            style={{ maxWidth: '660px' }}
             onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            style={{ maxWidth: '680px' }}
           >
-            <div className="admin-modal-header">
-              <h3 id="progress-modal-title" className="admin-modal-title">
+            <div className="adm-modal-header">
+              <h3 id="progress-modal-title" className="adm-modal-title">
                 {progressModalMode === 'edit'
-                  ? `Chỉnh Sửa Tiến Độ Dự Án #${progressFormData.projectCode}`
-                  : 'Thêm Tiến Độ Dự Án Mới'}
+                  ? `Chỉnh sửa tiến độ #${progressFormData.projectCode}`
+                  : 'Thêm tiến độ dự án mới'}
               </h3>
               <button
                 type="button"
-                className="admin-modal-close"
+                className="adm-modal-close"
                 onClick={handleRequestCloseProgressModal}
                 disabled={progressSaving}
-                title="Đóng cửa sổ"
+                aria-label="Đóng"
               >
-                ✕
+                ×
               </button>
             </div>
 
             <form onSubmit={handleSaveProgress} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-              <div className="admin-modal-body">
-                {progressFormError && (
-                  <div className="admin-alert-error" style={{ marginBottom: '1rem' }}>
-                    {progressFormError}
-                  </div>
-                )}
+              <div className="adm-modal-body">
+                {progressFormError && <div className="adm-alert-error">{progressFormError}</div>}
 
-                {/* Consistency Warning Banner */}
                 {progressConsistencyWarnings.length > 0 && (
-                  <div className="admin-alert-warning" style={{ marginBottom: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.35rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700 }}>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                          <line x1="12" y1="9" x2="12" y2="13" />
-                          <line x1="12" y1="17" x2="12.01" y2="17" />
-                        </svg>
-                        <span>Cảnh báo tính nhất quán dữ liệu:</span>
-                      </div>
+                  <div className="adm-alert-warn">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
+                      <strong>Cảnh báo nhất quán dữ liệu</strong>
                       {(progressFormData.milestones || []).length > 0 && (
-                        <button
-                          type="button"
-                          className="admin-sync-milestone-btn"
-                          onClick={handleSyncMilestones}
-                          title="Tự động tính phần trăm và cập nhật giai đoạn theo số mốc đã hoàn thành"
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                            <polyline points="23 4 23 10 17 10" />
-                            <polyline points="1 20 1 14 7 14" />
-                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                          </svg>
-                          <span>Đồng bộ theo Milestones</span>
+                        <button type="button" className="adm-btn adm-btn-sm" onClick={handleSyncMilestones}>
+                          Đồng bộ theo Milestones
                         </button>
                       )}
                     </div>
-                    <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.8rem', lineHeight: 1.45 }}>
+                    <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.45 }}>
                       {progressConsistencyWarnings.map((warn, wIdx) => (
                         <li key={wIdx}>{warn}</li>
                       ))}
@@ -2516,128 +1994,101 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </div>
                 )}
 
-                {/* Quick Autofill from existing Projects */}
                 {progressModalMode === 'add' && projects.length > 0 && (
-                  <div className="admin-quick-autofill-box">
-                    <label className="admin-group-label">
-                      Chọn nhanh từ danh sách Dự án có sẵn để tự động điền:
-                    </label>
-                    <CustomSelect
-                      value=""
-                      onChange={(val) => handleQuickPickFromProjects(val)}
-                      options={projectQuickOptions}
-                      placeholder="-- Chọn dự án để tự động điền thông tin --"
-                    />
+                  <div className="adm-form-section">
+                    <div className="adm-field">
+                      <label>Điền nhanh từ danh sách Dự án</label>
+                      <CustomSelect
+                        value=""
+                        onChange={(val) => handleQuickPickFromProjects(val)}
+                        options={projectQuickOptions}
+                        placeholder="-- Chọn dự án có sẵn --"
+                      />
+                    </div>
                   </div>
                 )}
 
-                {/* NHÓM 1: THÔNG TIN DỰ ÁN */}
-                <div className="admin-form-group-section">
-                  <div className="admin-form-group-header">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-                      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                    </svg>
-                    <span>1. Thông Tin Dự Án & Kế Hoạch</span>
-                  </div>
-
-                  <div className="admin-modal-grid">
-                    <div className="admin-modal-field" style={{ gridColumn: '1 / -1' }}>
-                      <label>Tên Dự Án *</label>
+                <div className="adm-form-section">
+                  <div className="adm-form-section-title">1. Thông tin dự án & kế hoạch</div>
+                  <div className="adm-modal-grid">
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <label>Tên dự án *</label>
                       <input
                         type="text"
-                        className="admin-modal-input"
-                        placeholder="VD: TVC ACTS Summer Collection..."
+                        className="adm-input"
+                        placeholder="VD: TVC Summer Collection"
                         value={progressFormData.projectName}
                         onChange={(e) => setProgressFormData({ ...progressFormData, projectName: e.target.value })}
                         required
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Khách Hàng / Thương Hiệu</label>
+                    <div className="adm-field">
+                      <label>Khách hàng / Thương hiệu</label>
                       <input
                         type="text"
-                        className="admin-modal-input"
-                        placeholder="VD: Trân Trân / ACTS..."
+                        className="adm-input"
+                        placeholder="VD: ACTS"
                         value={progressFormData.clientBrand}
                         onChange={(e) => setProgressFormData({ ...progressFormData, clientBrand: e.target.value })}
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Dịch Vụ Sản Xuất</label>
+                    <div className="adm-field">
+                      <label>Dịch vụ</label>
                       <CustomSelect
                         direction="up"
                         value={progressFormData.service}
                         onChange={(val) => setProgressFormData({ ...progressFormData, service: val })}
                         options={serviceOptions}
-                        allowCustom={true}
-                        placeholder="Chọn hoặc nhập dịch vụ..."
+                        allowCustom
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Người Phụ Trách</label>
+                    <div className="adm-field">
+                      <label>Người phụ trách</label>
                       <input
                         type="text"
-                        className="admin-modal-input"
-                        placeholder="VD: Vũ Thành..."
+                        className="adm-input"
                         value={progressFormData.assignee}
                         onChange={(e) => setProgressFormData({ ...progressFormData, assignee: e.target.value })}
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Ngày Bắt Đầu</label>
+                    <div className="adm-field">
+                      <label>Ngày bắt đầu</label>
                       <DatePicker
                         value={progressFormData.startDate}
                         onChange={(val) => setProgressFormData({ ...progressFormData, startDate: val })}
-                        placeholder="VD: 10/10/2026"
                         direction="up"
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Hạn Hoàn Thành</label>
+                    <div className="adm-field">
+                      <label>Hạn hoàn thành</label>
                       <DatePicker
                         value={progressFormData.dueDate}
                         onChange={(val) => setProgressFormData({ ...progressFormData, dueDate: val })}
-                        placeholder="VD: 25/10/2026"
                         direction="up"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* NHÓM 2: TRUY CẬP KHÁCH HÀNG */}
-                <div className="admin-form-group-section">
-                  <div className="admin-form-group-header">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                    <span>2. Tài Khoản & Truy Cập Cổng Khách Hàng</span>
-                  </div>
-
-                  <div className="admin-modal-grid">
-                    <div className="admin-modal-field">
-                      <label>Mã Dự Án (Cấp cho khách đăng nhập) *</label>
+                <div className="adm-form-section">
+                  <div className="adm-form-section-title">2. Truy cập cổng khách hàng</div>
+                  <div className="adm-modal-grid">
+                    <div className="adm-field">
+                      <label>Mã dự án *</label>
                       <input
                         type="text"
-                        className="admin-modal-input"
+                        className="adm-input"
                         value={progressFormData.projectCode}
                         onChange={(e) => setProgressFormData({ ...progressFormData, projectCode: e.target.value })}
                         required
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Mã PIN Khách Hàng (6 số) *</label>
+                    <div className="adm-field">
+                      <label>Mã PIN (6 số) *</label>
                       <div style={{ display: 'flex', gap: '0.4rem' }}>
                         <input
                           type="text"
-                          className="admin-modal-input"
+                          className="adm-input"
                           value={progressFormData.pin}
                           onChange={(e) => setProgressFormData({ ...progressFormData, pin: e.target.value })}
                           required
@@ -2645,13 +2096,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                         />
                         <button
                           type="button"
-                          className="admin-pill-btn"
-                          onClick={() => {
-                            const randPin = generateRandomPin();
-                            setProgressFormData({ ...progressFormData, pin: randPin });
-                          }}
-                          style={{ whiteSpace: 'nowrap' }}
-                          title="Tạo mã PIN 6 số ngẫu nhiên"
+                          className="adm-btn"
+                          onClick={() => setProgressFormData({ ...progressFormData, pin: generateRandomPin() })}
                         >
                           PIN mới
                         </button>
@@ -2660,18 +2106,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </div>
                 </div>
 
-                {/* NHÓM 3: TIẾN ĐỘ & MỐC CÔNG VIỆC */}
-                <div className="admin-form-group-section">
-                  <div className="admin-form-group-header">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                    </svg>
-                    <span>3. Giai Đoạn, Tiến Độ & Mốc Công Việc (Milestones)</span>
-                  </div>
-
-                  <div className="admin-modal-grid">
-                    <div className="admin-modal-field" style={{ gridColumn: '1 / -1' }}>
-                      <label>Giai Đoạn Sản Xuất Hiện Tại</label>
+                <div className="adm-form-section">
+                  <div className="adm-form-section-title">3. Giai đoạn, tiến độ & mốc công việc</div>
+                  <div className="adm-modal-grid">
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <label>Giai đoạn hiện tại</label>
                       <CustomSelect
                         direction="up"
                         value={progressFormData.stage}
@@ -2680,33 +2119,20 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                       />
                     </div>
 
-                    {/* Progress Slider */}
-                    <div className="admin-modal-field" style={{ gridColumn: '1 / -1' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                        <label style={{ margin: 0 }}>
-                          Tiến Độ Thực Tế: <strong style={{ color: 'var(--portal-text)' }}>{progressFormData.progress}%</strong>
-                        </label>
-                        <button
-                          type="button"
-                          className="admin-autocalc-btn"
-                          onClick={handleSyncMilestones}
-                          title="Tự động tính phần trăm và cập nhật giai đoạn theo số mốc đã hoàn thành"
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                            <polyline points="23 4 23 10 17 10" />
-                            <polyline points="1 20 1 14 7 14" />
-                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                          </svg>
-                          <span>Đồng bộ theo Milestones</span>
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+                        <label>Tiến độ: {progressFormData.progress}%</label>
+                        <button type="button" className="adm-btn adm-btn-sm" onClick={handleSyncMilestones}>
+                          Đồng bộ theo Milestones
                         </button>
                       </div>
-                      <div className="admin-slider-group">
+                      <div className="adm-slider-row">
                         <input
                           type="range"
                           min="0"
                           max="100"
                           step="5"
-                          className="admin-slider-range"
+                          className="adm-slider"
                           value={progressFormData.progress}
                           onChange={(e) => setProgressFormData({ ...progressFormData, progress: Number(e.target.value) })}
                         />
@@ -2714,19 +2140,18 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                           type="number"
                           min="0"
                           max="100"
-                          className="admin-modal-input admin-slider-input"
+                          className="adm-input"
+                          style={{ width: '74px', textAlign: 'center' }}
                           value={progressFormData.progress}
                           onChange={(e) => setProgressFormData({ ...progressFormData, progress: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
                         />
-                        <span style={{ color: 'var(--portal-text-muted)', fontSize: '0.85rem' }}>%</span>
                       </div>
-                      <div className="admin-preset-pills-row">
-                        <span style={{ fontSize: '0.74rem', color: 'var(--portal-text-muted)', marginRight: '0.2rem' }}>Mức nhanh:</span>
+                      <div className="adm-preset-row">
                         {[0, 25, 50, 75, 100].map((pct) => (
                           <button
                             key={pct}
                             type="button"
-                            className={`admin-preset-pill ${Number(progressFormData.progress) === pct ? 'active' : ''}`}
+                            className={`adm-preset-btn${Number(progressFormData.progress) === pct ? ' is-active' : ''}`}
                             onClick={() => setProgressFormData({ ...progressFormData, progress: pct })}
                           >
                             {pct}%
@@ -2735,86 +2160,67 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                       </div>
                     </div>
 
-                    {/* Milestones Builder */}
-                    <div className="admin-modal-field" style={{ gridColumn: '1 / -1' }}>
-                      <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>Các Mốc Công Việc ({progressFormData.milestones?.length || 0})</span>
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <label>Mốc công việc ({progressFormData.milestones?.length || 0})</label>
                         <button
                           type="button"
-                          className="admin-pill-btn"
+                          className="adm-btn adm-btn-sm"
                           onClick={() => setProgressFormData({ ...progressFormData, milestones: [...DEFAULT_PROGRESS_MILESTONES] })}
-                          style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
                         >
                           Tạo 6 mốc chuẩn
                         </button>
-                      </label>
+                      </div>
 
-                      <div className="admin-milestone-editor">
+                      <div className="adm-ms-editor">
                         {(progressFormData.milestones || []).map((m, idx) => (
-                          <div key={m.id || idx} className="admin-milestone-row">
-                            <span style={{ fontSize: '0.75rem', color: 'var(--portal-text-muted)', width: '18px', textAlign: 'center', flexShrink: 0 }}>
+                          <div key={m.id || idx} className="adm-ms-row">
+                            <span style={{ fontSize: '0.74rem', color: 'var(--p-text-3)', width: '18px', textAlign: 'center', flexShrink: 0 }}>
                               {idx + 1}.
                             </span>
                             <input
                               type="text"
-                              className="admin-milestone-input"
+                              className="adm-ms-input"
                               placeholder="Tên mốc công việc..."
                               value={m.title}
                               onChange={(e) => handleModalMilestoneChange(idx, 'title', e.target.value)}
                             />
-                            <div className="admin-milestone-status-segmented">
+                            <div className="adm-ms-seg">
                               <button
                                 type="button"
-                                className={`admin-status-seg-btn pending ${m.status === 'pending' ? 'active' : ''}`}
+                                className={`adm-ms-seg-btn pending${m.status === 'pending' ? ' is-active' : ''}`}
                                 onClick={() => handleModalMilestoneChange(idx, 'status', 'pending')}
-                                title="Chờ xử lý"
                               >
-                                <span className="seg-dot" />
-                                <span>Chờ</span>
+                                Chờ
                               </button>
                               <button
                                 type="button"
-                                className={`admin-status-seg-btn in_progress ${m.status === 'in_progress' ? 'active' : ''}`}
+                                className={`adm-ms-seg-btn in_progress${m.status === 'in_progress' ? ' is-active' : ''}`}
                                 onClick={() => handleModalMilestoneChange(idx, 'status', 'in_progress')}
-                                title="Đang làm"
                               >
-                                <span className="seg-dot" />
-                                <span>Làm</span>
+                                Làm
                               </button>
                               <button
                                 type="button"
-                                className={`admin-status-seg-btn completed ${m.status === 'completed' ? 'active' : ''}`}
+                                className={`adm-ms-seg-btn completed${m.status === 'completed' ? ' is-active' : ''}`}
                                 onClick={() => handleModalMilestoneChange(idx, 'status', 'completed')}
-                                title="Hoàn thành"
                               >
-                                <span className="seg-dot" />
-                                <span>Xong</span>
+                                Xong
                               </button>
                             </div>
                             <button
                               type="button"
-                              className="admin-milestone-del-btn"
+                              className="adm-icon-btn is-danger"
                               onClick={() => handleModalRemoveMilestone(idx)}
-                              title="Xóa mốc này"
+                              title="Xóa mốc"
                             >
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <polyline points="3 6 5 6 21 6" />
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                              </svg>
+                              ×
                             </button>
                           </div>
                         ))}
-                        <div className="admin-milestone-actions-row">
-                          <button
-                            type="button"
-                            className="admin-milestone-add-btn"
-                            onClick={handleModalAddMilestone}
-                          >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                              <line x1="12" y1="5" x2="12" y2="19" />
-                              <line x1="5" y1="12" x2="19" y2="12" />
-                            </svg>
-                            <span>Thêm mốc công việc</span>
+                        <div>
+                          <button type="button" className="adm-btn adm-btn-sm" onClick={handleModalAddMilestone}>
+                            + Thêm mốc
                           </button>
                         </div>
                       </div>
@@ -2822,47 +2228,35 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                   </div>
                 </div>
 
-                {/* NHÓM 4: TÀI LIỆU & GHI CHÚ */}
-                <div className="admin-form-group-section">
-                  <div className="admin-form-group-header">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                      <line x1="16" y1="13" x2="8" y2="13" />
-                      <line x1="16" y1="17" x2="8" y2="17" />
-                    </svg>
-                    <span>4. Tài Liệu Sản Phẩm & Ghi Chú Cập Nhật</span>
-                  </div>
-
-                  <div className="admin-modal-grid">
-                    <div className="admin-modal-field">
-                      <label>Link Demo / Bản Nháp</label>
+                <div className="adm-form-section">
+                  <div className="adm-form-section-title">4. Tài liệu & ghi chú</div>
+                  <div className="adm-modal-grid">
+                    <div className="adm-field">
+                      <label>Link Demo / Bản nháp</label>
                       <input
                         type="url"
-                        className="admin-modal-input"
+                        className="adm-input"
                         placeholder="https://..."
                         value={progressFormData.demoUrl}
                         onChange={(e) => setProgressFormData({ ...progressFormData, demoUrl: e.target.value })}
                       />
                     </div>
-
-                    <div className="admin-modal-field">
-                      <label>Link Bàn Giao Final (File Master)</label>
+                    <div className="adm-field">
+                      <label>Link bàn giao Final</label>
                       <input
                         type="url"
-                        className="admin-modal-input"
-                        placeholder="https://drive.google.com/..."
+                        className="adm-input"
+                        placeholder="https://..."
                         value={progressFormData.finalUrl}
                         onChange={(e) => setProgressFormData({ ...progressFormData, finalUrl: e.target.value })}
                       />
                     </div>
-
-                    <div className="admin-modal-field" style={{ gridColumn: '1 / -1' }}>
-                      <label>Ghi Chú Cập Nhật (Khách sẽ đọc được ghi chú này)</label>
+                    <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
+                      <label>Ghi chú cho khách hàng</label>
                       <textarea
-                        className="admin-modal-input"
+                        className="adm-input"
                         rows={2}
-                        placeholder="VD: Đã chốt concept, đang hoàn thiện storyboard và chuẩn bị casting..."
+                        placeholder="Ghi chú tiến độ..."
                         value={progressFormData.notes}
                         onChange={(e) => setProgressFormData({ ...progressFormData, notes: e.target.value })}
                         style={{ resize: 'vertical' }}
@@ -2872,88 +2266,56 @@ export default function AdminPortal({ admin, data, loading, refreshing, onRefres
                 </div>
               </div>
 
-              {/* STICKY ACCESSIBLE FOOTER */}
-              <div className="admin-modal-footer">
-                <button
-                  type="button"
-                  className="admin-pill-btn"
-                  onClick={handleRequestCloseProgressModal}
-                  disabled={progressSaving}
-                >
-                  Hủy Bỏ
+              <div className="adm-modal-footer">
+                <button type="button" className="adm-btn" onClick={handleRequestCloseProgressModal} disabled={progressSaving}>
+                  Hủy
                 </button>
-                <button
-                  type="submit"
-                  className="admin-btn-add"
-                  disabled={progressSaving}
-                >
-                  {progressSaving ? 'Đang lưu vào Sheet...' : (progressModalMode === 'edit' ? 'Lưu Thay Đổi' : 'Thêm Tiến Độ')}
+                <button type="submit" className="adm-btn adm-btn-primary" disabled={progressSaving}>
+                  {progressSaving ? 'Đang lưu...' : (progressModalMode === 'edit' ? 'Lưu thay đổi' : 'Thêm tiến độ')}
                 </button>
               </div>
             </form>
-          </motion.div>
+          </div>
         </div>
       )}
 
-      {/* CONFIRM DELETE MODAL FOR PROGRESS */}
+      {/* CONFIRM DELETE PROGRESS */}
       {deleteProgressConfirmOpen && progressToDelete && (
         <div
-          className="admin-modal-backdrop"
+          className="adm-modal-backdrop"
           role="dialog"
           aria-modal="true"
           onClick={() => !deletingProgress && setDeleteProgressConfirmOpen(false)}
         >
-          <motion.div
-            className="admin-modal-dialog"
-            onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            style={{ maxWidth: '440px' }}
-          >
-            <div className="admin-modal-header">
-              <h3 className="admin-modal-title" style={{ color: 'var(--portal-danger-strong)' }}>
-                Xác Nhận Xóa Tiến Độ
-              </h3>
+          <div className="adm-modal-dialog" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="adm-modal-header">
+              <h3 className="adm-modal-title">Xác nhận xóa tiến độ</h3>
               <button
                 type="button"
-                className="admin-modal-close"
+                className="adm-modal-close"
                 onClick={() => setDeleteProgressConfirmOpen(false)}
                 disabled={deletingProgress}
               >
-                ✕
+                ×
               </button>
             </div>
-
-            <div className="admin-modal-body">
-              <p style={{ color: 'var(--portal-text-secondary)', lineHeight: 1.5 }}>
-                Bạn có chắc chắn muốn xóa tiến độ của dự án <strong>{progressToDelete.projectName}</strong> (Mã: <code>{progressToDelete.projectCode}</code>)?
+            <div className="adm-modal-body" style={{ fontSize: '0.88rem', color: 'var(--p-text-2)' }}>
+              <p style={{ margin: 0 }}>
+                Bạn có chắc muốn xóa tiến độ của <strong style={{ color: 'var(--p-text)' }}>{progressToDelete.projectName}</strong> (<code>{progressToDelete.projectCode}</code>)?
               </p>
-              <p style={{ color: 'var(--portal-danger)', fontSize: '0.85rem', marginTop: '0.5rem' }}>
-                Khách hàng sẽ không thể đăng nhập tra cứu tiến độ với mã này nữa.
+              <p style={{ margin: 0, color: 'var(--p-red)', fontSize: '0.8rem' }}>
+                Khách hàng sẽ không thể dùng mã này để tra cứu tiến độ nữa.
               </p>
             </div>
-
-            <div className="admin-modal-footer">
-              <button
-                type="button"
-                className="admin-btn-secondary"
-                onClick={() => setDeleteProgressConfirmOpen(false)}
-                disabled={deletingProgress}
-              >
+            <div className="adm-modal-footer">
+              <button type="button" className="adm-btn" onClick={() => setDeleteProgressConfirmOpen(false)} disabled={deletingProgress}>
                 Hủy
               </button>
-              <button
-                type="button"
-                className="admin-btn-primary"
-                onClick={handleDeleteProgressConfirm}
-                disabled={deletingProgress}
-                style={{ background: '#ef4444', borderColor: '#ef4444', color: '#ffffff' }}
-              >
-                {deletingProgress ? 'Đang xóa...' : 'Xác Nhận Xóa'}
+              <button type="button" className="adm-btn adm-btn-danger" onClick={handleDeleteProgressConfirm} disabled={deletingProgress}>
+                {deletingProgress ? 'Đang xóa...' : 'Xác nhận xóa'}
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ const resources = {
         tagline: "Navigate - Optimize - Result - Empower",
         copyright: "© 2026 NORE\u00A0MEDIA. Bản quyền thuộc về\u00A0NORE\u00A0MEDIA.",
         pageTitles: {
-          home: "NORE MEDIA",
+          home: "NORE MEDIA — Creative House | Hình Ảnh, Video & Truyền Thông Số",
           about: "Về Chúng Tôi | NORE MEDIA",
           services: "Dịch Vụ | NORE MEDIA",
           projects: "Dự Án | NORE MEDIA",
@@ -18,6 +18,16 @@ const resources = {
           video: "Video | NORE MEDIA",
           contact: "Liên Hệ | NORE MEDIA",
           notFound: "Không tìm thấy trang | NORE MEDIA",
+        },
+        pageDescriptions: {
+          home: "NORE MEDIA là Creative House chuyên sản xuất hình ảnh thương mại cao cấp, TVC, video ngắn và chiến lược Marketing bài bản tại TP. Hồ Chí Minh.",
+          about: "Tìm hiểu tầm nhìn, sứ mệnh và đội ngũ NORE MEDIA — Creative House kết nối sản xuất hình ảnh thương mại chuẩn cinema và hệ thống Marketing tăng trưởng.",
+          services: "Các gói giải pháp toàn diện tại NORE MEDIA: Marketing & Branding, Photo & Video Production và Event Management.",
+          projects: "Khám phá các dự án TVC doanh nghiệp, short-video TikTok/Reels, recap sự kiện và nhiếp ảnh thương mại tiêu biểu của NORE MEDIA.",
+          gallery: "Bộ sưu tập nhiếp ảnh sản phẩm thương mại, không gian thương hiệu, khách sạn 5 sao và chân dung nghệ thuật của NORE MEDIA.",
+          video: "Danh mục dự án TVC doanh nghiệp, video ngắn viral và recap sự kiện được sản xuất bởi NORE MEDIA.",
+          contact: "Liên hệ NORE MEDIA qua form tư vấn, hotline 093 599 71 74 hoặc email admin@noreagency.com để nhận báo giá sản xuất hình ảnh & video.",
+          notFound: "Trang bạn đang tìm kiếm không tồn tại trên hệ thống NORE MEDIA.",
         },
       },
       nav: {
@@ -266,7 +276,7 @@ const resources = {
         tagline: "Navigate - Optimize - Result - Empower",
         copyright: "© 2026 NORE\u00A0MEDIA. All rights\u00A0reserved.",
         pageTitles: {
-          home: "NORE MEDIA",
+          home: "NORE MEDIA — Creative House | Photography, Video & Digital Media",
           about: "About Us | NORE MEDIA",
           services: "Services | NORE MEDIA",
           projects: "Projects | NORE MEDIA",
@@ -274,6 +284,16 @@ const resources = {
           video: "Video | NORE MEDIA",
           contact: "Contact | NORE MEDIA",
           notFound: "Page Not Found | NORE MEDIA",
+        },
+        pageDescriptions: {
+          home: "NORE MEDIA is a premier Creative House specializing in commercial photography, corporate TVC, short-form video production, and marketing strategy.",
+          about: "Discover NORE MEDIA's vision and mission — uniting cinema-grade commercial visual production with systematic marketing frameworks.",
+          services: "End-to-end creative solutions at NORE MEDIA: Marketing & Branding, Photo & Video Production, and Event Management.",
+          projects: "Explore corporate TVCs, TikTok/Reels short videos, event recaps, and commercial photography portfolios crafted by NORE MEDIA.",
+          gallery: "Curated commercial product, 5-star hospitality brand space, and fine art portrait photography collections by NORE MEDIA.",
+          video: "Featured corporate brand films, viral short-form videos, and event recap productions by NORE MEDIA.",
+          contact: "Reach out to NORE MEDIA via consultation form, hotline +84 93 599 71 74, or admin@noreagency.com for tailored media production.",
+          notFound: "The requested page could not be found on NORE MEDIA.",
         },
       },
       nav: {

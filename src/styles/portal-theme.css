@@ -1,192 +1,260 @@
-/* ==========================================================================
-   NORE MEDIA — SHARED PORTAL THEME TOKENS (DARK SLATE & LIGHT MODE)
-   ========================================================================== */
+/* =====================================================
+   NORE MEDIA — 3-Layer Portal Design Tokens
+   Pure Cinema Monochrome + Frosted Glassmorphism
+   Matches the public homepage aesthetic across Dark & Light themes
+   ===================================================== */
 
 :root,
-[data-portal-theme='dark'] {
+[data-portal-theme="dark"] {
+  /* Typography */
+  --p-font-display: 'Montserrat', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --p-font: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --p-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Geometry & Motion */
+  --p-radius-card: 1.25rem;
+  --p-radius-input: 0.9rem;
+  --p-radius-pill: 999px;
+  --p-blur: 18px;
+  --p-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --p-dur-fast: 160ms;
+  --p-dur-base: 240ms;
+
+  /* Semantic Surface & Ink (Dark Mode — Exact Homepage DNA) */
+  --p-bg: #000000;
+  --p-bg-gradient:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.09), transparent 34%),
+    linear-gradient(135deg, #000000 0%, #09090b 65%, #050507 100%);
+  --p-header-bg: rgba(0, 0, 0, 0.82);
+
+  --p-surface: rgba(255, 255, 255, 0.045);
+  --p-surface-solid: #0f0f12;
+  --p-surface-2: rgba(255, 255, 255, 0.075);
+  --p-surface-3: rgba(255, 255, 255, 0.12);
+
+  --p-border: rgba(255, 255, 255, 0.12);
+  --p-border-strong: rgba(255, 255, 255, 0.24);
+
+  --p-text: #f8fafc;
+  --p-text-secondary: #cbd5e1;
+  --p-text-muted: #94a3b8;
+  --p-text-2: var(--p-text-secondary);
+  --p-text-3: var(--p-text-muted);
+
+  --p-accent: #ffffff;
+  --p-accent-soft: rgba(255, 255, 255, 0.12);
+  --p-ring: rgba(255, 255, 255, 0.18);
+
+  /* Component Tokens: Primary Pill CTA */
+  --p-cta-bg: linear-gradient(90deg, #ffffff 0%, #d4d8df 100%);
+  --p-cta-hover-bg: #ffffff;
+  --p-cta-hover-shadow: 0 0 28px rgba(255, 255, 255, 0.28);
+  --p-cta-text: #09090b;
+
+  /* Accessible Semantic Status Tokens */
+  --p-green: #34d399;
+  --p-green-bg: rgba(52, 211, 153, 0.12);
+  --p-green-border: rgba(52, 211, 153, 0.34);
+  --p-amber: #fbbf24;
+  --p-amber-bg: rgba(251, 191, 36, 0.12);
+  --p-amber-border: rgba(251, 191, 36, 0.34);
+  --p-red: #f87171;
+  --p-red-bg: rgba(248, 113, 113, 0.12);
+  --p-red-border: rgba(248, 113, 113, 0.34);
+
+  /* Shadows */
+  --p-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --p-shadow-md: 0 20px 48px rgba(0, 0, 0, 0.48);
+  --p-shadow-lg: 0 28px 68px rgba(0, 0, 0, 0.68);
+
   color-scheme: dark;
-
-  --portal-bg: #0b0f17;
-  --portal-bg-elevated: #0f1522;
-  --portal-surface: #161f30;
-  --portal-surface-2: #1d283d;
-  --portal-surface-hover: #25334d;
-  --portal-inset: #0e1420;
-
-  --portal-border: rgba(148, 163, 184, 0.24);
-  --portal-border-subtle: rgba(148, 163, 184, 0.16);
-  --portal-border-hover: rgba(148, 163, 184, 0.45);
-  --portal-border-focus: #60a5fa;
-  --portal-focus-ring: #60a5fa;
-  --portal-focus-glow: rgba(96, 165, 250, 0.18);
-
-  --portal-text: #f8fafc;
-  --portal-text-secondary: #cbd5e1;
-  --portal-text-muted: #94a3b8;
-  --portal-placeholder: #94a3b8;
-
-  --portal-cta-bg: #f8fafc;
-  --portal-cta-hover: #e2e8f0;
-  --portal-cta-text: #0b0f17;
-
-  --portal-shadow: 0 14px 36px rgba(2, 6, 23, 0.52);
-  --portal-card-shadow: 0 28px 64px rgba(2, 6, 23, 0.6);
-  --portal-header-bg: rgba(11, 15, 23, 0.92);
-  --portal-backdrop: rgba(11, 15, 23, 0.82);
-  --portal-grid-line: rgba(148, 163, 184, 0.06);
-  --portal-showcase-glow: rgba(59, 130, 246, 0.14);
-
-  /* Semantic Status Colors */
-  --portal-emerald: #34d399;
-  --portal-emerald-text: #6ee7b7;
-  --portal-emerald-solid: #10b981;
-  --portal-emerald-soft: rgba(16, 185, 129, 0.14);
-  --portal-emerald-border: rgba(52, 211, 153, 0.38);
-  --portal-emerald-gradient: linear-gradient(90deg, #059669, #34d399);
-
-  --portal-blue: #60a5fa;
-  --portal-blue-text: #93c5fd;
-  --portal-blue-solid: #3b82f6;
-  --portal-blue-soft: rgba(59, 130, 246, 0.15);
-  --portal-blue-border: rgba(96, 165, 250, 0.42);
-  --portal-blue-gradient: linear-gradient(90deg, #2563eb, #60a5fa);
-
-  --portal-amber: #fbbf24;
-  --portal-amber-text: #fde68a;
-  --portal-amber-solid: #f59e0b;
-  --portal-amber-soft: rgba(245, 158, 11, 0.14);
-  --portal-amber-border: rgba(251, 191, 36, 0.4);
-
-  --portal-danger: #fca5a5;
-  --portal-danger-strong: #f87171;
-  --portal-danger-solid: #ef4444;
-  --portal-danger-soft: rgba(239, 68, 68, 0.14);
-  --portal-danger-border: rgba(248, 113, 113, 0.38);
-
-  /* Admin Token Aliases */
-  --admin-bg: var(--portal-bg);
-  --admin-bg-alt: var(--portal-bg-elevated);
-  --admin-bg-surface: var(--portal-surface);
-  --admin-surface: var(--portal-surface-2);
-  --admin-surface-card: var(--portal-surface);
-  --admin-surface-hover: var(--portal-surface-hover);
-  --admin-surface-active: var(--portal-surface-hover);
-  --admin-border: var(--portal-border);
-  --admin-border-subtle: var(--portal-border-subtle);
-  --admin-border-hover: var(--portal-border-hover);
-  --admin-border-focus: var(--portal-border-focus);
-  --admin-text: var(--portal-text);
-  --admin-text-secondary: var(--portal-text-secondary);
-  --admin-muted: var(--portal-text-muted);
-  --admin-accent: var(--portal-blue-solid);
-  --admin-teal: var(--portal-blue);
-  --admin-teal-soft: var(--portal-blue-soft);
-  --admin-cyan: var(--portal-blue);
-  --admin-cyan-soft: var(--portal-blue-soft);
-  --admin-emerald: var(--portal-emerald);
-  --admin-emerald-soft: var(--portal-emerald-soft);
-  --admin-indigo: var(--portal-blue);
-  --admin-indigo-soft: var(--portal-blue-soft);
-  --admin-amber: var(--portal-amber);
-  --admin-amber-soft: var(--portal-amber-soft);
-  --admin-rose: var(--portal-danger-strong);
-  --admin-rose-soft: var(--portal-danger-soft);
-  --admin-shadow: var(--portal-shadow);
 }
 
-[data-portal-theme='light'] {
+[data-portal-theme="light"] {
+  /* Semantic Surface & Ink (Light Mode — Editorial Gallery White) */
+  --p-bg: #f8f9fb;
+  --p-bg-gradient:
+    radial-gradient(circle at top left, rgba(15, 23, 42, 0.045), transparent 36%),
+    linear-gradient(135deg, #ffffff 0%, #f4f5f8 70%, #eef0f4 100%);
+  --p-header-bg: rgba(255, 255, 255, 0.86);
+
+  --p-surface: rgba(255, 255, 255, 0.84);
+  --p-surface-solid: #ffffff;
+  --p-surface-2: rgba(15, 23, 42, 0.045);
+  --p-surface-3: rgba(15, 23, 42, 0.085);
+
+  --p-border: rgba(15, 23, 42, 0.10);
+  --p-border-strong: rgba(15, 23, 42, 0.22);
+
+  --p-text: #09090b;
+  --p-text-secondary: #475569;
+  --p-text-muted: #64748b;
+  --p-text-2: var(--p-text-secondary);
+  --p-text-3: var(--p-text-muted);
+
+  --p-accent: #09090b;
+  --p-accent-soft: rgba(9, 9, 11, 0.08);
+  --p-ring: rgba(9, 9, 11, 0.14);
+
+  /* Component Tokens: Primary Pill CTA */
+  --p-cta-bg: linear-gradient(135deg, #18181b 0%, #09090b 100%);
+  --p-cta-hover-bg: #18181b;
+  --p-cta-hover-shadow: 0 12px 28px rgba(9, 9, 11, 0.22);
+  --p-cta-text: #ffffff;
+
+  /* High-Contrast Daylight Semantic Status Tokens */
+  --p-green: #047857;
+  --p-green-bg: rgba(4, 120, 87, 0.09);
+  --p-green-border: rgba(4, 120, 87, 0.28);
+  --p-amber: #b45309;
+  --p-amber-bg: rgba(180, 83, 9, 0.09);
+  --p-amber-border: rgba(180, 83, 9, 0.28);
+  --p-red: #b91c1c;
+  --p-red-bg: rgba(185, 28, 28, 0.09);
+  --p-red-border: rgba(185, 28, 28, 0.28);
+
+  --p-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05);
+  --p-shadow-md: 0 16px 40px rgba(15, 23, 42, 0.08);
+  --p-shadow-lg: 0 26px 64px rgba(15, 23, 42, 0.14);
+
   color-scheme: light;
-
-  --portal-bg: #f8fafc;
-  --portal-bg-elevated: #f1f5f9;
-  --portal-surface: #ffffff;
-  --portal-surface-2: #f1f5f9;
-  --portal-surface-hover: #e2e8f0;
-  --portal-inset: #f8fafc;
-
-  --portal-border: #cbd5e1;
-  --portal-border-subtle: #e2e8f0;
-  --portal-border-hover: #94a3b8;
-  --portal-border-focus: #2563eb;
-  --portal-focus-ring: #2563eb;
-  --portal-focus-glow: rgba(37, 99, 235, 0.14);
-
-  --portal-text: #0f172a;
-  --portal-text-secondary: #334155;
-  --portal-text-muted: #475569;
-  --portal-placeholder: #64748b;
-
-  --portal-cta-bg: #0f172a;
-  --portal-cta-hover: #1e293b;
-  --portal-cta-text: #ffffff;
-
-  --portal-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
-  --portal-card-shadow: 0 24px 56px rgba(15, 23, 42, 0.1);
-  --portal-header-bg: rgba(255, 255, 255, 0.92);
-  --portal-backdrop: rgba(15, 23, 42, 0.45);
-  --portal-grid-line: rgba(100, 116, 139, 0.12);
-  --portal-showcase-glow: rgba(37, 99, 235, 0.09);
-
-  /* Semantic Status Colors (Light AA+ Contrast) */
-  --portal-emerald: #047857;
-  --portal-emerald-text: #065f46;
-  --portal-emerald-solid: #059669;
-  --portal-emerald-soft: rgba(16, 185, 129, 0.11);
-  --portal-emerald-border: rgba(5, 150, 105, 0.34);
-  --portal-emerald-gradient: linear-gradient(90deg, #059669, #10b981);
-
-  --portal-blue: #1d4ed8;
-  --portal-blue-text: #1e40af;
-  --portal-blue-solid: #2563eb;
-  --portal-blue-soft: rgba(37, 99, 235, 0.1);
-  --portal-blue-border: rgba(37, 99, 235, 0.32);
-  --portal-blue-gradient: linear-gradient(90deg, #1d4ed8, #3b82f6);
-
-  --portal-amber: #b45309;
-  --portal-amber-text: #92400e;
-  --portal-amber-solid: #d97706;
-  --portal-amber-soft: #fffbeb;
-  --portal-amber-border: rgba(217, 119, 6, 0.38);
-
-  --portal-danger: #b91c1c;
-  --portal-danger-strong: #dc2626;
-  --portal-danger-solid: #dc2626;
-  --portal-danger-soft: #fef2f2;
-  --portal-danger-border: #fecaca;
 }
 
-/* Shared Sáng/Tối Theme Toggle Button */
+/* Accessible Focus Ring (links, buttons, explicit focusable regions) */
+[data-portal-theme] a:focus-visible,
+[data-portal-theme] button:focus-visible,
+[data-portal-theme] [tabindex]:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+/* Official NORE MEDIA Brand Lockup (/logo.png transparent crest) */
+.portal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: var(--p-text);
+  min-width: 0;
+  transition: opacity var(--p-dur-fast) ease;
+}
+
+.portal-brand:hover {
+  opacity: 0.88;
+}
+
+.portal-brand.is-on-media {
+  color: #f8fafc;
+}
+
+.portal-brand-mark {
+  display: block;
+  width: auto;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transition: transform var(--p-dur-base) var(--p-ease), filter var(--p-dur-base) ease;
+}
+
+.portal-brand.is-lg .portal-brand-mark {
+  height: 38px;
+}
+
+.portal-brand:hover .portal-brand-mark {
+  transform: scale(1.04);
+}
+
+/* Invert crisp white /logo.png to pure black on Light theme surfaces */
+[data-portal-theme="light"] .portal-brand:not(.is-on-media) .portal-brand-mark {
+  filter: invert(1);
+}
+
+.portal-brand-name {
+  font-family: var(--p-font-display);
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.portal-brand.is-lg .portal-brand-name {
+  font-size: 0.94rem;
+}
+
+.portal-brand-sep {
+  width: 1px;
+  height: 15px;
+  background: var(--p-border-strong);
+  flex-shrink: 0;
+}
+
+.portal-brand-section {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--p-text-secondary);
+  white-space: nowrap;
+}
+
+/* Shared Theme Toggle Pill */
 .portal-theme-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  min-height: 44px;
-  padding: 0.45rem 0.9rem;
-  border-radius: 8px;
-  border: 1px solid var(--portal-border);
-  background: var(--portal-surface-2);
-  color: var(--portal-text);
-  font-family: inherit;
-  font-size: 0.82rem;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--p-radius-pill);
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-border);
+  color: var(--p-text-secondary);
+  font-family: var(--p-font);
+  font-size: 0.78rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
   cursor: pointer;
+  touch-action: manipulation;
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition:
+    border-color var(--p-dur-fast) ease,
+    color var(--p-dur-fast) ease,
+    background-color var(--p-dur-fast) ease,
+    transform var(--p-dur-fast) ease;
 }
 
 .portal-theme-toggle:hover {
-  background: var(--portal-surface-hover);
-  border-color: var(--portal-border-hover);
-}
-
-.portal-theme-toggle:focus-visible {
-  outline: 2px solid var(--portal-focus-ring);
-  outline-offset: 2px;
+  border-color: var(--p-border-strong);
+  color: var(--p-text);
+  background: var(--p-surface-3);
+  transform: translateY(-1px);
 }
 
 .portal-theme-toggle svg {
   flex-shrink: 0;
-  color: var(--portal-amber);
+}
+
+@media (max-width: 560px) {
+  .portal-brand-sep,
+  .portal-brand-section {
+    display: none;
+  }
+
+  .portal-theme-toggle {
+    min-width: 38px;
+    padding: 0 10px;
+  }
+
+  .portal-theme-toggle span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-portal-theme] *,
+  [data-portal-theme] *::before,
+  [data-portal-theme] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -26,17 +26,29 @@ import {
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
-const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (process.env.VERCEL ? 1 : 0));
+const rawTrustProxy = process.env.TRUST_PROXY_HOPS?.trim();
+const parsedTrustProxy = rawTrustProxy ? Number(rawTrustProxy) : 0;
+if (!Number.isSafeInteger(parsedTrustProxy) || parsedTrustProxy < 0) {
+  throw new Error('TRUST_PROXY_HOPS phải là số nguyên không âm.');
+}
+const trustProxyHops = process.env.VERCEL ? Math.max(1, parsedTrustProxy || 1) : parsedTrustProxy;
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(rootDir, 'dist');
 const PLACEHOLDER_TOKEN_SECRET = 'change-this-to-a-secure-random-secret';
 
-if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
-  throw new Error('TRUST_PROXY_HOPS phải là số nguyên không âm.');
-}
-
 app.disable('x-powered-by');
 app.set('trust proxy', trustProxyHops);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
 app.use(express.json({ limit: '20kb' }));
 
 const contactRateLimit = rateLimit({
@@ -155,13 +167,19 @@ function createTransporter(config) {
   });
 }
 
+function getEmailDomain(emailAddress) {
+  const parts = String(emailAddress || '').trim().split('@');
+  return parts.length === 2 && parts[1] ? parts[1] : 'noreagency.com';
+}
+
 async function sendAdminEmail(transporter, config, data, submissionId) {
+  const domain = getEmailDomain(config.emailTo);
   await transporter.sendMail({
     from: config.smtpUser,
     to: config.emailTo,
     replyTo: data.email,
     subject: `Khách hàng mới từ website NORE MEDIA: ${data.name}`,
-    messageId: `<${submissionId}@noreagency.com>`,
+    messageId: `<${submissionId}@${domain}>`,
     text: [
       `Họ và tên: ${data.name}`,
       `Số điện thoại: ${data.phone}`,
@@ -174,18 +192,20 @@ async function sendAdminEmail(transporter, config, data, submissionId) {
 }
 
 async function sendCustomerConfirmation(transporter, config, data, submissionId) {
+  const domain = getEmailDomain(config.emailTo);
+  const contactEmail = config.emailTo || 'admin@noreagency.com';
   await transporter.sendMail({
     from: config.smtpUser,
     to: data.email,
     subject: 'NORE MEDIA đã nhận được yêu cầu tư vấn của bạn',
-    messageId: `<${submissionId}.confirmation@noreagency.com>`,
+    messageId: `<${submissionId}.confirmation@${domain}>`,
     text: [
       `Chào ${data.name},`,
       '',
       'Cảm ơn bạn đã liên hệ NORE MEDIA. Chúng tôi đã nhận được thông tin và sẽ phản hồi bạn sớm nhất có thể.',
       '',
       'NORE MEDIA',
-      'admin@noreagency.com',
+      contactEmail,
     ].join('\n'),
   });
 }
@@ -541,13 +561,22 @@ app.post('/api/admin/login', adminLoginRateLimit, (req, res) => {
   return res.status(200).json(issueAdminLoginPayload(authConfig));
 });
 
+app.get('/api/health', (_req, res) => {
+  res.status(200).json({
+    ok: true,
+    status: 'healthy',
+    service: 'nore-media',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.get('/api/admin/me', authAdmin, (req, res) => {
   res.status(200).json({ ok: true, admin: req.admin });
 });
 
 app.get('/api/admin/sheets-data', authAdmin, async (req, res) => {
   try {
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const forceRefresh = req.query.refresh === 'true';
     const data = await getSheetsAdminData(config, forceRefresh);
     res.status(200).json(data);
@@ -565,7 +594,7 @@ app.post('/api/admin/projects', authAdmin, async (req, res) => {
     if (!name || typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ error: 'Vui lòng nhập Tên khách hàng / Dự án.' });
     }
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const result = await addProjectToSheet(config, req.body);
     res.status(201).json(result);
   } catch (error) {
@@ -582,7 +611,7 @@ app.put('/api/admin/projects/:id', authAdmin, async (req, res) => {
     if (!projectId) {
       return res.status(400).json({ error: 'Mã khách hàng / dự án không hợp lệ.' });
     }
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const result = await updateProjectInSheet(config, projectId, req.body);
     res.status(200).json(result);
   } catch (error) {
@@ -599,7 +628,7 @@ app.delete('/api/admin/projects/:id', authAdmin, async (req, res) => {
     if (!projectId) {
       return res.status(400).json({ error: 'Mã khách hàng / dự án không hợp lệ.' });
     }
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const result = await deleteProjectFromSheet(config, projectId);
     res.status(200).json(result);
   } catch (error) {
@@ -613,7 +642,7 @@ app.delete('/api/admin/projects/:id', authAdmin, async (req, res) => {
 // Client progress API
 app.get('/api/client/progress', authClient, async (req, res) => {
   try {
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const projectCode = req.query.code || req.user.projectCode;
     if (!projectCode) {
       return res.status(400).json({ error: 'Thiếu mã dự án cần tra cứu.' });
@@ -645,7 +674,7 @@ app.post('/api/admin/progress', authAdmin, async (req, res) => {
     if (!projectName && !name) {
       return res.status(400).json({ error: 'Vui lòng nhập Tên dự án.' });
     }
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const result = await addProjectProgress(config, req.body);
     res.status(201).json(result);
   } catch (error) {
@@ -662,7 +691,7 @@ app.put('/api/admin/progress/:id', authAdmin, async (req, res) => {
     if (!projectCode) {
       return res.status(400).json({ error: 'Mã dự án không hợp lệ.' });
     }
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const result = await updateProjectProgress(config, projectCode, req.body);
     res.status(200).json(result);
   } catch (error) {
@@ -679,7 +708,7 @@ app.delete('/api/admin/progress/:id', authAdmin, async (req, res) => {
     if (!projectCode) {
       return res.status(400).json({ error: 'Mã dự án không hợp lệ.' });
     }
-    const config = getConfiguration();
+    const config = getSheetsConfig();
     const result = await deleteProjectProgress(config, projectCode);
     res.status(200).json(result);
   } catch (error) {

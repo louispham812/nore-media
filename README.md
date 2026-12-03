@@ -92,4 +92,15 @@ nore-media/
   3. Điền `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` và `GOOGLE_SHEETS_SPREADSHEET_ID` vào file `.env`.
 
 ---
+
+## 🌐 6. Cấu Hình Production / Vercel & Gắn Tên Miền
+
+- **Biến môi trường bắt buộc trên Vercel (Production):**
+  - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_TOKEN_SECRET` (chuỗi ngẫu nhiên bảo mật, không dùng giá trị mẫu).
+  - `TRUST_PROXY_HOPS=1` (hoặc để trống để server tự bật `1` khi chạy trên Vercel).
+  - `SITE_URL=https://noreagency.com` và `VITE_SITE_URL=https://noreagency.com`.
+  - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `CONTACT_EMAIL_TO`) & Google Sheets (`GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SHEETS_SHEET_NAME`).
+- **Healthcheck:** Endpoint `GET /api/health` trả trạng thái hệ thống (`200 OK`).
+
+---
 *Phát triển bởi **[Phạm Minh Hoàng (Louis Pham)](https://github.com/louispham812)**.*

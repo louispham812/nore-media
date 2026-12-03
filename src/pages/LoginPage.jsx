@@ -3,31 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import AuthLoginForm, { AuthPortalShell } from '../components/auth/AuthLoginForm.jsx';
 import { setAuthSession, useAuth } from '../hooks/useAdminAuth.js';
 import { parseApiResponse, sanitizeRedirectPath } from '../utils/authUtils.js';
-import '../styles/admin.css';
-
-const LOGIN_SHOWCASE_METRICS = [
-  { label: 'QUY TRÌNH STUDIO', value: '5 Giai đoạn', caption: 'Tiền kỳ → Master Final' },
-  { label: 'ĐỒNG BỘ DỮ LIỆU', value: 'Thời gian thực', caption: 'Milestones & Bản nháp Demo' },
-  { label: 'BẢO MẬT PHIÊN', value: 'PIN 6 số · JWT', caption: 'Phân tách Khách & Quản trị' },
-];
-
-const LOGIN_SHOWCASE_FEATURES = [
-  {
-    index: '01',
-    title: 'Dành cho Khách hàng',
-    desc: 'Nhập Mã Dự Án (VD: NR-001) và mã PIN 6 số để xem tiến độ & nghiệm thu sản phẩm.',
-  },
-  {
-    index: '02',
-    title: 'Dành cho Quản trị viên',
-    desc: 'Đăng nhập bằng Email công việc để điều phối lịch trình, nhân sự và dữ liệu khách hàng.',
-  },
-  {
-    index: '03',
-    title: 'Bảo mật & Đồng bộ trực tiếp',
-    desc: 'Phiên đăng nhập phân tách quyền theo vai trò, cập nhật dữ liệu dự án theo thời gian thực.',
-  },
-];
 
 const ROLE_TABS = [
   { id: 'client', label: 'Khách hàng' },
@@ -136,13 +111,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleUseDemo = (demoId, demoPin) => {
-    setIdentifier(demoId);
-    setPassword(demoPin);
-    setError('');
-    setResetValidationKey((prev) => prev + 1);
-  };
-
   const isClientTab = loginRole === 'client';
 
   const handleRoleTabChange = (nextRole) => {
@@ -151,57 +119,24 @@ export default function LoginPage() {
     setResetValidationKey((prev) => prev + 1);
   };
 
-  const devDemoSlot = import.meta.env.DEV && isClientTab ? (
-    <div className="admin-demo-box">
-      <div className="admin-demo-header">
-        <span className="admin-demo-label">Tài khoản demo (Dev)</span>
-        <span className="admin-demo-hint">Điền nhanh</span>
-      </div>
-      <div className="admin-demo-actions">
-        <button
-          type="button"
-          className="admin-demo-chip"
-          onClick={() => handleUseDemo('NR-001', '123456')}
-        >
-          <span className="admin-demo-chip-code">NR-001</span>
-          <span>Khách hàng 1</span>
-        </button>
-        <button
-          type="button"
-          className="admin-demo-chip"
-          onClick={() => handleUseDemo('NR-002', '123456')}
-        >
-          <span className="admin-demo-chip-code">NR-002</span>
-          <span>Khách hàng 2</span>
-        </button>
-      </div>
-    </div>
-  ) : null;
-
   return (
     <AuthPortalShell
-      showcaseAriaLabel="Giới thiệu cổng truy cập NORE MEDIA"
-      showcaseTag="STUDIO PORTAL"
-      showcaseStatus="LIVE SYNC"
-      eyebrow="CREATIVE PRODUCTION HOUSE"
-      heading="Không gian làm việc & theo dõi dự án trực tuyến."
-      description="Truy cập tiến độ sản xuất thời gian thực, duyệt bản nháp demo, tải file bàn giao gốc hoặc vận hành hệ thống studio."
-      metrics={LOGIN_SHOWCASE_METRICS}
-      features={LOGIN_SHOWCASE_FEATURES}
-      footerRight="TP. Hồ Chí Minh, Việt Nam"
-      badge="CỔNG ĐĂNG NHẬP CHUNG"
-      title="Đăng nhập hệ thống"
+      title="Đăng nhập"
       subtitle={
         isClientTab
-          ? 'Nhập Mã Dự Án (VD: NR-001) và mã PIN 6 số để theo dõi tiến độ.'
-          : 'Sử dụng tài khoản Email quản trị NORE MEDIA để vào bảng điều khiển.'
+          ? 'Nhập Mã dự án và mã PIN 6 số để theo dõi tiến độ sản xuất.'
+          : 'Sử dụng email quản trị để truy cập không gian điều hành.'
       }
+      panelCaption={isClientTab ? 'Client Dossier' : 'Studio Workspace'}
+      coverImage="https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Brand/01_KhachSan_Resort_PortHospitality/01_Lasiesta_Saigon_WineCellar_Dining_large.webp"
+      coverEyebrow="NORE STUDIO · PRODUCTION HOUSE"
+      coverHeadline="Kể chuyện thương hiệu bằng hình ảnh chuẩn mực."
+      coverCredit="La Siesta Premium Saigon — Brand Photography by NORE MEDIA"
       roleTabs={{
         activeRole: loginRole,
         onChange: handleRoleTabChange,
         tabs: ROLE_TABS,
       }}
-      topSlot={devDemoSlot}
     >
       <AuthLoginForm
         identifierId="login-identifier"
@@ -211,13 +146,13 @@ export default function LoginPage() {
         password={password}
         onPasswordChange={setPassword}
         identifierLabel={isClientTab ? 'Mã dự án hoặc Email' : 'Email quản trị'}
-        identifierHint={isClientTab ? 'Khách hàng' : 'Tài khoản nội bộ'}
-        identifierPlaceholder={isClientTab ? 'VD: NR-001 hoặc email quản trị' : 'admin@noreagency.com'}
+        identifierHint={isClientTab ? 'VD: NR-001' : undefined}
+        identifierPlaceholder={isClientTab ? 'NR-001' : 'admin@noreagency.com'}
         identifierInputMode={isClientTab ? 'text' : 'email'}
         passwordLabel={isClientTab ? 'Mã PIN hoặc Mật khẩu' : 'Mật khẩu'}
-        passwordHint={isClientTab ? '6 số PIN' : 'Khóa bảo mật'}
-        passwordPlaceholder={isClientTab ? 'Nhập 6 số PIN' : 'Nhập mật khẩu quản trị'}
-        submitLabel={isClientTab ? 'Tiếp tục' : 'Đăng nhập Quản trị'}
+        passwordHint={isClientTab ? '6 chữ số' : undefined}
+        passwordPlaceholder={isClientTab ? '••••••' : 'Nhập mật khẩu'}
+        submitLabel={isClientTab ? 'Tiếp tục' : 'Đăng nhập'}
         loading={loading}
         externalError={error}
         externalErrorKey={errorKey}

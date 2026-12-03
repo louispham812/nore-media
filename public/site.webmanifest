@@ -1,0 +1,16 @@
+{
+  "name": "NORE MEDIA",
+  "short_name": "NORE MEDIA",
+  "description": "Creative House chuyên sản xuất hình ảnh thương mại, TVC, video ngắn và chiến lược Marketing.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

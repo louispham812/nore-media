@@ -4,30 +4,6 @@ import AuthLoginForm, { AuthPortalShell } from '../auth/AuthLoginForm.jsx';
 import { setAuthSession } from '../../hooks/useAdminAuth.js';
 import { parseApiResponse } from '../../utils/authUtils.js';
 
-const ADMIN_SHOWCASE_METRICS = [
-  { label: 'ĐỒNG BỘ CRM', value: '2 Chiều', caption: 'Cập nhật Google Sheets' },
-  { label: 'PHÂN HỆ STUDIO', value: '4 Module', caption: 'KPI · Dự án · Lead · Tiến độ' },
-  { label: 'XÁC THỰC', value: 'JWT + Role', caption: 'Tách biệt nội bộ & Khách' },
-];
-
-const ADMIN_SHOWCASE_FEATURES = [
-  {
-    index: '01',
-    title: 'Quản lý tiến độ & bàn giao',
-    desc: 'Cập nhật giai đoạn sản xuất, mốc công việc (milestones), đường dẫn bản nháp và file nghiệm thu.',
-  },
-  {
-    index: '02',
-    title: 'Theo dõi doanh thu & khách hàng',
-    desc: 'Kiểm soát giá trị hợp đồng, trạng thái thanh toán và phản hồi nhanh các yêu cầu liên hệ.',
-  },
-  {
-    index: '03',
-    title: 'Kiểm soát phiên & phân quyền',
-    desc: 'Phân tách dữ liệu quản trị nội bộ với cổng tra cứu khách hàng thông qua xác thực phiên.',
-  },
-];
-
 const ROLE_TABS = [
   { id: 'client', label: 'Khách hàng' },
   { id: 'admin', label: 'Quản trị viên' },
@@ -89,22 +65,17 @@ export default function AdminLogin({ onLoginSuccess }) {
 
   return (
     <AuthPortalShell
-      showcaseAriaLabel="Giới thiệu hệ thống quản trị NORE MEDIA"
-      showcaseTag="STUDIO ADMIN"
-      showcaseStatus={isAdminTab ? 'ADMIN AUTH' : 'CLIENT ACCESS'}
-      eyebrow="INTERNAL MANAGEMENT"
-      heading="Hệ thống điều hành sản xuất & quản trị khách hàng."
-      description="Đồng bộ thời gian thực với Google Sheets, quản lý danh mục dự án, cập nhật tiến độ sản xuất và xử lý yêu cầu tư vấn từ website."
-      metrics={ADMIN_SHOWCASE_METRICS}
-      features={ADMIN_SHOWCASE_FEATURES}
-      footerRight="Bản quyền nội bộ Studio"
-      badge={isAdminTab ? 'STUDIO ADMIN PORTAL' : 'CLIENT PORTAL'}
-      title={isAdminTab ? 'Xác thực quản trị' : 'Tra Cứu Tiến Độ Dự Án'}
+      title={isAdminTab ? 'Đăng nhập quản trị' : 'Tra cứu tiến độ dự án'}
       subtitle={
         isAdminTab
-          ? 'Đăng nhập bằng tài khoản quản trị viên để truy cập bảng điều khiển.'
-          : 'Nhập Mã Dự Án (VD: NR-001) và mã PIN 6 số để mở trang tiến độ.'
+          ? 'Nhập tài khoản quản trị NORE MEDIA để mở không gian điều hành.'
+          : 'Nhập mã dự án và mã PIN 6 số để xem hồ sơ sản xuất.'
       }
+      panelCaption={isAdminTab ? 'Executive Desk' : 'Client Dossier'}
+      coverImage="https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Product/02_AmThuc_NhaHang_FB/01_Ussina77_Wagyu_SkyDining_large.webp"
+      coverEyebrow="NORE STUDIO · EXECUTIVE DESK"
+      coverHeadline="Điều hành sản xuất, khách hàng và lịch trình trên một dòng chảy tinh gọn."
+      coverCredit="Ussina Aging Beef & Bar — Culinary Campaign by NORE MEDIA"
       roleTabs={{
         activeRole: loginRole,
         onChange: handleRoleChange,
@@ -118,17 +89,17 @@ export default function AdminLogin({ onLoginSuccess }) {
         onIdentifierChange={setEmail}
         password={password}
         onPasswordChange={setPassword}
-        identifierLabel={isAdminTab ? 'Email quản trị' : 'Mã Dự Án'}
-        identifierHint={isAdminTab ? 'Tài khoản nội bộ' : 'VD: NR-001'}
-        identifierPlaceholder={isAdminTab ? 'admin@noreagency.com' : 'VD: NR-001'}
+        identifierLabel={isAdminTab ? 'Email quản trị' : 'Mã dự án'}
+        identifierHint={!isAdminTab ? 'VD: NR-001' : undefined}
+        identifierPlaceholder={isAdminTab ? 'admin@noreagency.com' : 'NR-001'}
         identifierInputMode={isAdminTab ? 'email' : 'text'}
         autoUppercaseIdentifier={!isAdminTab}
-        passwordLabel={isAdminTab ? 'Mật khẩu' : 'Mã PIN Bảo Mật'}
-        passwordHint={isAdminTab ? 'Khóa bảo mật' : '6 chữ số'}
-        passwordPlaceholder={isAdminTab ? 'Nhập mật khẩu quản trị' : '••••••'}
+        passwordLabel={isAdminTab ? 'Mật khẩu' : 'Mã PIN'}
+        passwordHint={!isAdminTab ? '6 chữ số' : undefined}
+        passwordPlaceholder={isAdminTab ? 'Nhập mật khẩu' : '••••••'}
         passwordInputMode={isAdminTab ? undefined : 'numeric'}
         passwordMaxLength={isAdminTab ? undefined : 12}
-        submitLabel={isAdminTab ? 'Đăng nhập Quản trị' : 'Truy cập tiến độ dự án'}
+        submitLabel={isAdminTab ? 'Đăng nhập' : 'Xem tiến độ'}
         loading={loading}
         externalError={error}
         externalErrorKey={errorKey}

@@ -15,4 +15,5 @@ scripts/demo-overlay.js
 scripts/finalize-mp4-and-snapshots.mjs
 scripts/generate-demo-audio.mjs
 scripts/record-demo*.mjs
+*.docx
 

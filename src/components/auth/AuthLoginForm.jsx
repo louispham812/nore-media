@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { usePortalTheme } from '../../hooks/usePortalTheme.js';
+import BrandLogo from './BrandLogo.jsx';
 import PortalThemeToggle from './PortalThemeToggle.jsx';
 import { validateLoginFields } from '../../utils/authUtils.js';
+import '../../styles/portal-theme.css';
+import '../../styles/auth.css';
+
+const DEFAULT_COVER_IMAGE =
+  'https://pub-c58cdc739b3e41f093d0676c704c7618.r2.dev/Photography/Brand/01_KhachSan_Resort_PortHospitality/01_Lasiesta_Saigon_WineCellar_Dining_large.webp';
 
 function EyeIcon({ open }) {
   if (open) {
@@ -22,24 +27,18 @@ function EyeIcon({ open }) {
 }
 
 /**
- * Shared split-screen showcase + card wrapper for /login, /admin, and /tien-do.
+ * Editorial Cinema split-screen authentication shell shared by /login, /admin login, and /tien-do gateway.
  */
 export function AuthPortalShell({
-  showcaseAriaLabel,
-  showcaseTag,
-  showcaseStatus,
-  eyebrow,
-  heading,
-  description,
-  metrics = [],
-  features = [],
-  footerRight,
-  badge,
   title,
   subtitle,
+  panelCaption = 'Cổng Studio',
+  coverImage = DEFAULT_COVER_IMAGE,
+  coverEyebrow = 'NORE STUDIO · PRODUCTION HOUSE',
+  coverHeadline = 'Kể chuyện thương hiệu bằng hình ảnh chuẩn mực.',
+  coverCredit = 'La Siesta Premium Saigon — Brand Photography by NORE MEDIA',
   roleTabs,
-  topSlot,
-  footerLeft = { to: '/', label: 'Quay về trang chủ' },
+  footerLeft = { to: '/', label: 'Về trang chủ' },
   footerRightSlot,
   children,
 }) {
@@ -56,90 +55,37 @@ export function AuthPortalShell({
   };
 
   return (
-    <div className="admin-layout admin-login-layout" data-portal-theme={theme}>
-      <div className="admin-login-shell">
-        <aside className="admin-login-showcase" aria-label={showcaseAriaLabel}>
-          <div className="admin-login-showcase-top">
-            <Link to="/" className="admin-login-showcase-brand">
-              <img src="/logo.jpg" alt="NORE MEDIA" className="admin-login-logo-img" />
-              <div className="admin-login-showcase-brand-text">
-                <span className="admin-login-showcase-name">NORE MEDIA</span>
-                <span className="admin-login-showcase-tag">{showcaseTag}</span>
-              </div>
-            </Link>
-            {showcaseStatus && (
-              <span className="admin-login-status-pill">
-                <span className="admin-login-status-dot" aria-hidden="true" />
-                <span>{showcaseStatus}</span>
-              </span>
-            )}
-          </div>
+    <div className="auth-shell" data-portal-theme={theme}>
+      <aside className="auth-cinema" aria-label="Tác phẩm NORE MEDIA">
+        <img className="auth-cinema-img" src={coverImage} alt="" aria-hidden="true" />
+        <div className="auth-cinema-scrim" aria-hidden="true" />
 
-          <div className="admin-login-showcase-body">
-            <span className="admin-login-eyebrow">{eyebrow}</span>
-            <h2 className="admin-login-showcase-heading">{heading}</h2>
-            <p className="admin-login-showcase-desc">{description}</p>
+        <div className="auth-cinema-top">
+          <BrandLogo to="/" onDarkMedia size="lg" />
+        </div>
 
-            {metrics.length > 0 && (
-              <div className="admin-login-metrics-grid" aria-label="Thông số hệ thống studio">
-                {metrics.map((metric) => (
-                  <div className="admin-login-metric-card" key={metric.label}>
-                    <span className="admin-login-metric-kicker">{metric.label}</span>
-                    <strong className="admin-login-metric-value">{metric.value}</strong>
-                    <span className="admin-login-metric-sub">{metric.caption}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+        <div className="auth-cinema-bottom">
+          {coverEyebrow && <p className="auth-cinema-eyebrow">{coverEyebrow}</p>}
+          {coverHeadline && <h2 className="auth-cinema-headline">{coverHeadline}</h2>}
+          {coverCredit && <p className="auth-cinema-credit">{coverCredit}</p>}
+        </div>
+      </aside>
 
-            <div className="admin-login-feature-list">
-              {features.map((item) => (
-                <div className="admin-login-feature-item" key={item.index}>
-                  <span className="admin-login-feature-index">{item.index}</span>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <p>{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+      <div className="auth-panel">
+        <header className="auth-panel-top">
+          <span className="auth-panel-caption">{panelCaption}</span>
+          <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
+        </header>
 
-          <div className="admin-login-showcase-footer">
-            <div className="admin-login-showcase-meta">
-              <span>© {new Date().getFullYear()} NORE MEDIA</span>
-              <span className="admin-login-dot-sep">·</span>
-              <span>{footerRight}</span>
-            </div>
-            <span className="admin-login-pipeline-tag">Tiền kỳ · Sản xuất · Hậu kỳ · Bàn giao</span>
-          </div>
-        </aside>
-
-        <div className="admin-login-wrapper">
-          <div className="admin-login-theme-bar">
-            <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
-          </div>
-          <motion.div
-            className="admin-login-card"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-          >
-            <div className="admin-login-brand">
-              <div className="admin-login-brand-row">
-                <Link to="/" className="admin-login-logo-glow" title="Về trang chủ NORE MEDIA">
-                  <img src="/logo.jpg" alt="NORE MEDIA" className="admin-login-logo-img" />
-                </Link>
-                <div>
-                  <span className="admin-login-badge">{badge}</span>
-                  <h1 className="admin-login-title">{title}</h1>
-                </div>
-              </div>
-              <p className="admin-login-subtitle">{subtitle}</p>
+        <main className="auth-stage">
+          <div className="auth-box">
+            <div className="auth-header">
+              <h1 className="auth-title">{title}</h1>
+              {subtitle && <p className="auth-subtitle">{subtitle}</p>}
             </div>
 
             {roleTabs && (
-              <div className="admin-role-tabs" role="tablist" aria-label="Chọn loại tài khoản đăng nhập">
+              <div className="auth-tabs" role="tablist" aria-label="Chọn loại tài khoản đăng nhập">
                 {roleTabs.tabs.map((tab, idx) => {
                   const isSelected = roleTabs.activeRole === tab.id;
                   return (
@@ -148,7 +94,7 @@ export function AuthPortalShell({
                       type="button"
                       role="tab"
                       aria-selected={isSelected}
-                      className={`admin-role-tab${isSelected ? ' is-active' : ''}`}
+                      className={`auth-tab${isSelected ? ' is-active' : ''}`}
                       onClick={() => roleTabs.onChange(tab.id)}
                       onKeyDown={(e) => handleTabKeyDown(e, idx)}
                     >
@@ -159,31 +105,20 @@ export function AuthPortalShell({
               </div>
             )}
 
-            <div className="admin-login-card-body">
-              {topSlot}
-              {children}
-            </div>
+            {children}
 
-            <div className="admin-login-footer">
-              <Link to={footerLeft.to} className="admin-link-back">
+            <footer className="auth-footer">
+              <Link to={footerLeft.to} className="auth-footer-link">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <line x1="19" y1="12" x2="5" y2="12" />
                   <polyline points="12 19 5 12 12 5" />
                 </svg>
                 <span>{footerLeft.label}</span>
               </Link>
-              {footerRightSlot || (
-                <div className="admin-login-security-tag">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  <span>Kết nối bảo mật SSL/TLS</span>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        </div>
+              {footerRightSlot || <span>© {new Date().getFullYear()} NORE MEDIA</span>}
+            </footer>
+          </div>
+        </main>
       </div>
     </div>
   );
@@ -220,7 +155,6 @@ export default function AuthLoginForm({
   onSubmit,
   passwordInputRef,
   resetValidationKey = 0,
-  showSubmitArrow = true,
 }) {
   const autoId = useId();
   const resolvedIdentifierId = identifierId || `${autoId}-identifier`;
@@ -330,7 +264,7 @@ export default function AuthLoginForm({
       {bannerError && (
         <div
           ref={alertRef}
-          className="admin-alert-error"
+          className="auth-alert"
           role="alert"
           tabIndex={-1}
         >
@@ -343,26 +277,17 @@ export default function AuthLoginForm({
         </div>
       )}
 
-      <form
-        className="admin-login-form"
-        onSubmit={handleFormSubmit}
-        noValidate
-      >
-        <div className="admin-form-group">
-          <label htmlFor={resolvedIdentifierId} className="admin-form-label">
+      <form className="auth-form" onSubmit={handleFormSubmit} noValidate>
+        <div className="auth-field">
+          <label htmlFor={resolvedIdentifierId} className="auth-label-row">
             <span>{identifierLabel}</span>
-            {identifierHint && <span className="admin-label-hint">{identifierHint}</span>}
+            {identifierHint && <span className="auth-label-hint">{identifierHint}</span>}
           </label>
-          <div className={`admin-input-wrap${fieldErrors.identifier ? ' is-invalid' : ''}`}>
-            <span className="admin-input-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-            </span>
+          <div className={`auth-input-wrap${fieldErrors.identifier ? ' is-invalid' : ''}`}>
             <input
               ref={identifierRef}
               id={resolvedIdentifierId}
+              className="auth-input"
               type="text"
               inputMode={identifierInputMode}
               placeholder={identifierPlaceholder}
@@ -379,27 +304,22 @@ export default function AuthLoginForm({
             />
           </div>
           {fieldErrors.identifier && (
-            <p id={identifierErrorId} className="admin-field-error">
+            <p id={identifierErrorId} className="auth-field-error">
               {fieldErrors.identifier}
             </p>
           )}
         </div>
 
-        <div className="admin-form-group">
-          <label htmlFor={resolvedPasswordId} className="admin-form-label">
+        <div className="auth-field">
+          <label htmlFor={resolvedPasswordId} className="auth-label-row">
             <span>{passwordLabel}</span>
-            {passwordHint && <span className="admin-label-hint">{passwordHint}</span>}
+            {passwordHint && <span className="auth-label-hint">{passwordHint}</span>}
           </label>
-          <div className={`admin-input-wrap has-toggle${fieldErrors.password ? ' is-invalid' : ''}`}>
-            <span className="admin-input-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </span>
+          <div className={`auth-input-wrap has-toggle${fieldErrors.password ? ' is-invalid' : ''}`}>
             <input
               ref={setMergedPasswordRef}
               id={resolvedPasswordId}
+              className="auth-input"
               type={showPassword ? 'text' : 'password'}
               inputMode={passwordInputMode}
               placeholder={passwordPlaceholder}
@@ -417,7 +337,7 @@ export default function AuthLoginForm({
             />
             <button
               type="button"
-              className="admin-toggle-pwd"
+              className="auth-eye-btn"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={toggleLabel}
               aria-pressed={showPassword}
@@ -427,28 +347,20 @@ export default function AuthLoginForm({
             </button>
           </div>
           {fieldErrors.password && (
-            <p id={passwordErrorId} className="admin-field-error">
+            <p id={passwordErrorId} className="auth-field-error">
               {fieldErrors.password}
             </p>
           )}
         </div>
 
-        <button type="submit" className="admin-btn-login" disabled={loading}>
+        <button type="submit" className="auth-submit" disabled={loading}>
           {loading ? (
             <>
-              <span className="admin-spinner-circle admin-spinner-sm" aria-hidden="true" />
+              <span className="auth-spinner" aria-hidden="true" />
               <span>{loadingLabel}</span>
             </>
           ) : (
-            <>
-              <span>{submitLabel}</span>
-              {showSubmitArrow && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                  <polyline points="12 5 19 12 12 19" />
-                </svg>
-              )}
-            </>
+            <span>{submitLabel}</span>
           )}
         </button>
       </form>

@@ -4,6 +4,7 @@ import AdminPortal from '../components/admin/AdminPortal.jsx';
 import { ADMIN_TOKEN_KEY, dispatchAuthChanged, setAuthSession } from '../hooks/useAdminAuth.js';
 import { usePortalTheme } from '../hooks/usePortalTheme.js';
 import { parseApiResponse } from '../utils/authUtils.js';
+import '../styles/portal-theme.css';
 import '../styles/admin.css';
 
 const TOKEN_KEY = ADMIN_TOKEN_KEY;
@@ -22,7 +23,6 @@ export default function AdminPage() {
     document.title = 'Admin Portal | NORE MEDIA';
   }, []);
 
-  // Fetch Sheets Data from Backend API
   const fetchSheetsData = useCallback(async (authToken, isRefresh = false) => {
     if (!authToken) return;
     if (isRefresh) {
@@ -35,13 +35,10 @@ export default function AdminPage() {
     try {
       const url = `/api/admin/sheets-data${isRefresh ? '?refresh=true' : ''}`;
       const res = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
+        headers: { Authorization: `Bearer ${authToken}` },
       });
 
       if (res.status === 401) {
-        // Token expired
         localStorage.removeItem(TOKEN_KEY);
         setToken('');
         setAdmin(null);
@@ -51,7 +48,6 @@ export default function AdminPage() {
       }
 
       const data = await parseApiResponse(res);
-
       setSheetsData(data);
     } catch (err) {
       setError(err.message || 'Lỗi kết nối khi lấy dữ liệu hệ thống.');
@@ -61,7 +57,6 @@ export default function AdminPage() {
     }
   }, []);
 
-  // Validate Token on Mount
   useEffect(() => {
     let isMounted = true;
 
@@ -76,7 +71,6 @@ export default function AdminPage() {
         const res = await fetch('/api/admin/me', {
           headers: { Authorization: `Bearer ${savedToken}` },
         });
-
         const data = await parseApiResponse(res);
         if (isMounted) {
           setAdmin(data.admin || { email: 'admin' });
@@ -102,7 +96,6 @@ export default function AdminPage() {
     };
   }, [fetchSheetsData]);
 
-  // Handle Login Success
   const handleLoginSuccess = (newToken, adminInfo) => {
     setAuthSession({ role: 'admin', token: newToken });
     setToken(newToken);
@@ -110,7 +103,6 @@ export default function AdminPage() {
     fetchSheetsData(newToken);
   };
 
-  // Handle Logout
   const handleLogout = () => {
     localStorage.removeItem(TOKEN_KEY);
     setToken('');
@@ -119,7 +111,6 @@ export default function AdminPage() {
     dispatchAuthChanged();
   };
 
-  // Handle Manual Refresh
   const handleRefresh = () => {
     if (token) {
       fetchSheetsData(token, true);
@@ -128,9 +119,9 @@ export default function AdminPage() {
 
   if (authChecking) {
     return (
-      <div className="admin-layout admin-loading-fullscreen" data-portal-theme={theme}>
-        <div className="admin-spinner-circle admin-spinner-lg" />
-        <p className="admin-loading-text">Đang xác thực phiên quản trị NORE MEDIA...</p>
+      <div className="adm-loading-screen" data-portal-theme={theme}>
+        <div className="adm-spinner" />
+        <p>Đang xác thực phiên quản trị...</p>
       </div>
     );
   }
@@ -140,35 +131,15 @@ export default function AdminPage() {
   }
 
   return (
-    <>
-      {error && (
-        <div className="admin-global-error-banner">
-          <div className="admin-global-error-content">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              <line x1="12" y1="9" x2="12" y2="13" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="admin-error-retry-btn"
-            >
-              Thử lại
-            </button>
-          </div>
-        </div>
-      )}
-      <AdminPortal
-        admin={admin}
-        data={sheetsData}
-        loading={loadingData}
-        refreshing={refreshing}
-        onRefresh={handleRefresh}
-        onLogout={handleLogout}
-        token={token}
-      />
-    </>
+    <AdminPortal
+      admin={admin}
+      data={sheetsData}
+      loading={loadingData}
+      refreshing={refreshing}
+      globalError={error}
+      onRefresh={handleRefresh}
+      onLogout={handleLogout}
+      token={token}
+    />
   );
 }
