@@ -277,21 +277,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   const getStageBadgeClass = (stage) => {
     const s = (stage || '').toLowerCase();
     if (s.includes('hoàn thành')) return 'is-done';
-    if (s.includes('chỉnh sửa') || s.includes('feedback')) return 'is-orange';
-    if (s.includes('hậu kỳ')) return 'is-purple';
-    if (s.includes('sản xuất')) return 'is-blue';
-    if (s.includes('tiền kỳ')) return 'is-sky';
-    if (s.includes('đàm phán') || s.includes('chờ')) return 'is-warn';
-    if (s.includes('đề xuất') || s.includes('pitching')) return 'is-indigo';
-    return '';
+    if (s.includes('sản xuất') || s.includes('hậu kỳ') || s.includes('chỉnh sửa') || s.includes('feedback')) return 'is-active';
+    return 'is-neutral';
   };
 
   const getPaymentBadgeClass = (payment) => {
     const p = (payment || '').toLowerCase();
     if (p.includes('100%') || p.includes('đã thanh toán')) return 'is-done';
-    if (p.includes('70%')) return 'is-teal';
-    if (p.includes('50%') || p.includes('đặt cọc')) return 'is-warn';
-    if (p.includes('chờ tạm ứng') || p.includes('tạm ứng')) return 'is-orange';
+    if (p.includes('70%') || p.includes('50%') || p.includes('cọc') || p.includes('tạm ứng')) return 'is-warn';
     return 'is-danger';
   };
 
@@ -823,7 +816,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       id: 'dashboard',
       label: t('portal.admin.tabs.dashboard'),
       icon: (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="7" height="9" rx="1" />
           <rect x="14" y="3" width="7" height="5" rx="1" />
           <rect x="14" y="12" width="7" height="9" rx="1" />
@@ -836,7 +829,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       label: t('portal.admin.tabs.projects'),
       count: projects.length,
       icon: (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
         </svg>
       ),
@@ -846,7 +839,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       label: t('portal.admin.tabs.form_submissions'),
       count: formSubmissions.length,
       icon: (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
           <polyline points="22,6 12,13 2,6" />
         </svg>
@@ -857,7 +850,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
       label: t('portal.admin.tabs.project_progress'),
       count: projectProgress.length,
       icon: (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
         </svg>
       ),
@@ -887,8 +880,8 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
   const handleTabKeyDown = (e, idx) => {
     let nextIdx = null;
-    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % navItems.length;
-    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + navItems.length) % navItems.length;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % navItems.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + navItems.length) % navItems.length;
     else if (e.key === 'Home') nextIdx = 0;
     else if (e.key === 'End') nextIdx = navItems.length - 1;
     if (nextIdx === null) return;
@@ -903,117 +896,114 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
   return (
     <MotionConfig reducedMotion="user">
       <div className="adm-shell" data-portal-theme={theme}>
-        <header className="adm-header">
-        <div className="adm-header-top">
-          <div className="adm-header-inner">
-            <BrandLogo to="/admin" section={t('portal.admin.brandSection')} title={t('portal.admin.brandTitle')} />
+        <aside className="adm-sidebar">
+          <div className="adm-sidebar-head">
+            <BrandLogo to="/admin" title={t('portal.admin.brandTitle')} />
 
-            <div className="adm-header-actions">
-              <button
-                type="button"
-                className="adm-btn"
-                onClick={onRefresh}
-                disabled={refreshing || loading}
-                title={data?.updatedAt ? t('portal.admin.syncedAt', { time: formatTime(data.updatedAt, locale) }) : t('portal.admin.refreshData')}
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className={refreshing ? 'adm-spin' : ''}
-                  aria-hidden="true"
-                >
-                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-                </svg>
-                <span className="adm-sync-label">
-                  {refreshing ? t('portal.admin.loadingShort') : (data?.updatedAt ? formatTime(data.updatedAt, locale) : t('portal.admin.refresh'))}
-                </span>
-              </button>
-
-              <Link to="/" className="adm-btn adm-site-link">
-                <span>{t('portal.admin.homepage')}</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                  <polyline points="15 3 21 3 21 9" />
-                  <line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
-              </Link>
-
+            <div className="adm-sidebar-mobile-actions">
               <PortalLangToggle />
               <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
-
-              <div className="adm-user-chip" title={admin?.email || 'admin@noreagency.com'}>
-                <span className="adm-user-avatar">{(admin?.email || 'A')[0].toUpperCase()}</span>
-                <span className="adm-user-name">{(admin?.email || 'admin').split('@')[0]}</span>
-              </div>
-
               <button type="button" className="adm-btn adm-logout-btn" onClick={onLogout}>
                 {t('portal.admin.logout')}
               </button>
             </div>
           </div>
-        </div>
 
-        <div className="adm-nav-bar">
-          <nav className="adm-tabs" role="tablist" aria-label={t('portal.admin.navAria')}>
-            {navItems.map((item, idx) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  tabIndex={active ? 0 : -1}
-                  className={`adm-tab${active ? ' is-active' : ''}`}
-                  onClick={(e) => selectTab(item.id, e.currentTarget)}
-                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="adm-active-tab-pill"
-                      className="adm-tab-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="adm-tab-inner">
-                    {item.icon}
-                    <span>{item.label}</span>
+          <div className="adm-sidebar-nav">
+            <div className="adm-nav-group-label">{t('portal.admin.navGroupLabel')}</div>
+            <nav className="adm-tabs" role="tablist" aria-label={t('portal.admin.navAria')}>
+              {navItems.map((item, idx) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    className={`adm-tab${active ? ' is-active' : ''}`}
+                    onClick={(e) => selectTab(item.id, e.currentTarget)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  >
+                    <span className="adm-tab-inner">
+                      <span className="adm-tab-icon">{item.icon}</span>
+                      <span className="adm-tab-label">{item.label}</span>
+                    </span>
                     {typeof item.count === 'number' && (
                       <span className="adm-tab-count">{item.count}</span>
                     )}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
 
-      <div className="adm-workspace">
-        <main className="adm-content">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={`head-${activeTab}`}
-              className="adm-page-head"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            >
+          <div className="adm-sidebar-footer">
+            <Link to="/" className="adm-sidebar-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+              <span>{t('portal.admin.homepage')}</span>
+            </Link>
+
+            <div className="adm-sidebar-toggles">
+              <PortalLangToggle />
+              <PortalThemeToggle theme={theme} onToggle={toggleTheme} />
+            </div>
+
+            <div className="adm-user-row">
+              <div className="adm-user-chip" title={admin?.email || 'admin@noreagency.com'}>
+                <span className="adm-user-avatar">{(admin?.email || 'A')[0].toUpperCase()}</span>
+                <span className="adm-user-name">{(admin?.email || 'admin').split('@')[0]}</span>
+              </div>
+
+              <button type="button" className="adm-btn adm-btn-sm adm-logout-btn" onClick={onLogout}>
+                {t('portal.admin.logout')}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="adm-workspace">
+          <main className="adm-content">
+            <div className="adm-page-head">
               <div>
                 <h1 className="adm-page-title">{pageMeta.title}</h1>
                 <p className="adm-page-sub">{pageMeta.sub}</p>
               </div>
 
               <div className="adm-page-actions">
+                <button
+                  type="button"
+                  className="adm-btn"
+                  onClick={onRefresh}
+                  disabled={refreshing || loading}
+                  title={data?.updatedAt ? t('portal.admin.syncedAt', { time: formatTime(data.updatedAt, locale) }) : t('portal.admin.refreshData')}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={refreshing ? 'adm-spin' : ''}
+                    aria-hidden="true"
+                  >
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                  </svg>
+                  <span className="adm-sync-label">
+                    {refreshing ? t('portal.admin.loadingShort') : (data?.updatedAt ? formatTime(data.updatedAt, locale) : t('portal.admin.refresh'))}
+                  </span>
+                </button>
+
                 {activeTab === 'projects' && (
                   <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddModal}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <line x1="12" y1="5" x2="12" y2="19" />
                       <line x1="5" y1="12" x2="19" y2="12" />
                     </svg>
@@ -1023,7 +1013,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                 {activeTab === 'project_progress' && (
                   <button type="button" className="adm-btn adm-btn-primary" onClick={handleOpenAddProgressModal}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <line x1="12" y1="5" x2="12" y2="19" />
                       <line x1="5" y1="12" x2="19" y2="12" />
                     </svg>
@@ -1031,8 +1021,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   </button>
                 )}
               </div>
-            </motion.div>
-          </AnimatePresence>
+            </div>
           {globalError && (
             <div className="adm-error-banner" role="alert">
               <span>{globalError}</span>
@@ -1052,10 +1041,10 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
               <motion.div
                 key={`tab-${activeTab}`}
                 className="adm-tab-panel"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               >
                 {/* TAB 1: DASHBOARD */}
                 {activeTab === 'dashboard' && (
@@ -1072,21 +1061,11 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                             ? t(`portal.admin.kpi.${kpi.key}`, { defaultValue: kpi.title })
                             : kpi.title;
                           return (
-                            <motion.div
-                              key={kpi.key || idx}
-                              className="adm-kpi-cell"
-                              initial={{ opacity: 0, y: 14 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              whileHover={{
-                                y: -3,
-                                transition: { type: 'spring', stiffness: 320, damping: 24 },
-                              }}
-                              transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
-                            >
+                            <div key={kpi.key || idx} className="adm-kpi-cell">
                               <span className="adm-kpi-label">{kpiLabel}</span>
                               <div className="adm-kpi-value">{kpi.value}</div>
                               {kpi.note && <p className="adm-kpi-note">{kpi.note}</p>}
-                            </motion.div>
+                            </div>
                           );
                         })
                       )}
@@ -1112,22 +1091,24 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                               {dashboard.revenueByGenre.map((item, i) => {
                                 const revNum = parseCurrencyNumber(item.revenue);
                                 const percent = maxGenreRevenue > 0 ? Math.min(100, Math.round((revNum / maxGenreRevenue) * 100)) : 0;
+                                const isLead = !item.isTotal && revNum > 0 && revNum === maxGenreRevenue;
                                 return (
                                   <tr key={i} className={item.isTotal ? 'is-total' : ''}>
                                     <td>
-                                      <div>{item.isTotal ? t('portal.admin.totalLabel') : item.genre}</div>
+                                      <div className={isLead ? 'adm-genre-lead' : ''}>{item.isTotal ? t('portal.admin.totalLabel') : item.genre}</div>
                                       {!item.isTotal && revNum > 0 && (
                                         <div className="adm-bar-track">
                                           <motion.div
-                                            className="adm-bar-fill"
-                                            initial={{ width: 0 }}
-                                            animate={{ width: `${percent}%` }}
-                                            transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                                            className={`adm-bar-fill${isLead ? ' is-lead' : ''}`}
+                                            style={{ transformOrigin: 'left' }}
+                                            initial={{ scaleX: 0 }}
+                                            animate={{ scaleX: percent / 100 }}
+                                            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                                           />
                                         </div>
                                       )}
                                     </td>
-                                    <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
+                                    <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{item.projectCount}</td>
                                     <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.revenue}</td>
                                   </tr>
                                 );
@@ -1162,13 +1143,14 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                       <div className="adm-bar-track">
                                         <motion.div
                                           className="adm-bar-fill"
-                                          initial={{ width: 0 }}
-                                          animate={{ width: `${Math.min(100, pctValue)}%` }}
-                                          transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                                          style={{ transformOrigin: 'left' }}
+                                          initial={{ scaleX: 0 }}
+                                          animate={{ scaleX: Math.min(1, pctValue / 100) }}
+                                          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                                         />
                                       </div>
                                     </td>
-                                    <td style={{ textAlign: 'center' }}>{item.projectCount}</td>
+                                    <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{item.projectCount}</td>
                                     <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{item.percentage}</td>
                                   </tr>
                                 );
@@ -1186,7 +1168,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 <>
                   <div className="adm-toolbar">
                     <div className="adm-search">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="8" />
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                       </svg>
@@ -1202,7 +1184,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <div className="adm-filters">
                       {stageOptions.length > 0 && (
                         <CustomSelect
-                          pill
                           direction="down"
                           value={selectedStage}
                           onChange={(val) => setSelectedStage(val)}
@@ -1215,7 +1196,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                       {paymentOptions.length > 0 && (
                         <CustomSelect
-                          pill
                           direction="down"
                           value={selectedPayment}
                           onChange={(val) => setSelectedPayment(val)}
@@ -1513,7 +1493,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                 <>
                   <div className="adm-toolbar">
                     <div className="adm-search">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="11" cy="11" r="8" />
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                       </svg>
@@ -1528,7 +1508,6 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
 
                     <div className="adm-filters">
                       <CustomSelect
-                        pill
                         direction="down"
                         value={progressSelectedStage}
                         onChange={(val) => setProgressSelectedStage(val)}
@@ -1661,7 +1640,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                       </div>
                                       <div className="adm-bar-track">
                                         <div
-                                          className={`adm-bar-fill${pct === 100 ? ' is-done' : ''}`}
+                                          className={`adm-bar-fill${pct === 100 ? ' is-done' : pct > 0 ? ' is-lead' : ''}`}
                                           style={{ width: `${pct}%` }}
                                         />
                                       </div>
@@ -1793,7 +1772,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                                 <strong style={{ color: 'var(--p-text)' }}>{pct}%</strong>
                               </div>
                               <div className="adm-bar-track">
-                                <div className={`adm-bar-fill${pct === 100 ? ' is-done' : ''}`} style={{ width: `${pct}%` }} />
+                                <div className={`adm-bar-fill${pct === 100 ? ' is-done' : pct > 0 ? ' is-lead' : ''}`} style={{ width: `${pct}%` }} />
                               </div>
                             </div>
 
@@ -1868,12 +1847,12 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             key="adm-toast"
             className={`adm-toast ${toast.type === 'error' ? 'is-error' : 'is-success'}`}
             role="status"
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               {toast.type === 'error' ? (
                 <>
                   <circle cx="12" cy="12" r="10" />
@@ -1902,16 +1881,16 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <motion.div
               ref={projectModalRef}
               className="adm-modal-dialog"
               onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
             <div className="adm-modal-header">
               <h3 id="project-modal-title" className="adm-modal-title">
@@ -2007,7 +1986,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   <div className="adm-field">
                     <label>{t('portal.admin.fieldProjectStage')}</label>
                     <CustomSelect
-                      direction="up"
+                      direction="auto"
                       value={formData.stage}
                       onChange={(val) => setFormData({ ...formData, stage: val })}
                       options={allStageOptions.map((s) => ({ value: s, label: translateStage(s) }))}
@@ -2016,7 +1995,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                   <div className="adm-field">
                     <label>{t('portal.admin.fieldPaymentStatus')}</label>
                     <CustomSelect
-                      direction="up"
+                      direction="auto"
                       value={formData.paymentStatus}
                       onChange={(val) => setFormData({ ...formData, paymentStatus: val })}
                       options={allPaymentOptions.map((p) => ({ value: p, label: translatePayment(p) }))}
@@ -2030,7 +2009,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <DatePicker
                       value={formData.startDate}
                       onChange={(val) => setFormData({ ...formData, startDate: val })}
-                      direction="up"
+                      direction="auto"
                     />
                   </div>
                   <div className="adm-field">
@@ -2038,7 +2017,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <DatePicker
                       value={formData.dueDate}
                       onChange={(val) => setFormData({ ...formData, dueDate: val })}
-                      direction="up"
+                      direction="auto"
                     />
                   </div>
                 </div>
@@ -2070,16 +2049,16 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <motion.div
               className="adm-modal-dialog"
               style={{ maxWidth: '420px' }}
               onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
             <div className="adm-modal-header">
               <h3 className="adm-modal-title">{t('portal.admin.deleteProjectModalTitle')}</h3>
@@ -2127,17 +2106,17 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <motion.div
               ref={progressModalRef}
               className="adm-modal-dialog"
               style={{ maxWidth: '660px' }}
               onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
             <div className="adm-modal-header">
               <h3 id="progress-modal-title" className="adm-modal-title">
@@ -2219,7 +2198,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <div className="adm-field">
                       <label>{t('portal.admin.fieldService')}</label>
                       <CustomSelect
-                        direction="up"
+                        direction="auto"
                         value={progressFormData.service}
                         onChange={(val) => setProgressFormData({ ...progressFormData, service: val })}
                         options={serviceOptions}
@@ -2240,7 +2219,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       <DatePicker
                         value={progressFormData.startDate}
                         onChange={(val) => setProgressFormData({ ...progressFormData, startDate: val })}
-                        direction="up"
+                        direction="auto"
                       />
                     </div>
                     <div className="adm-field">
@@ -2248,7 +2227,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                       <DatePicker
                         value={progressFormData.dueDate}
                         onChange={(val) => setProgressFormData({ ...progressFormData, dueDate: val })}
-                        direction="up"
+                        direction="auto"
                       />
                     </div>
                   </div>
@@ -2296,7 +2275,7 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
                     <div className="adm-field" style={{ gridColumn: '1 / -1' }}>
                       <label>{t('portal.admin.fieldCurrentStage')}</label>
                       <CustomSelect
-                        direction="up"
+                        direction="auto"
                         value={progressFormData.stage}
                         onChange={(val) => setProgressFormData({ ...progressFormData, stage: val })}
                         options={PROGRESS_STAGES.map((s) => ({ value: s, label: translateStage(s) }))}
@@ -2476,16 +2455,16 @@ export default function AdminPortal({ admin, data, loading, refreshing, globalEr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <motion.div
               className="adm-modal-dialog"
               style={{ maxWidth: '420px' }}
               onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
             <div className="adm-modal-header">
               <h3 className="adm-modal-title">{t('portal.admin.deleteProgressModalTitle')}</h3>

@@ -398,12 +398,12 @@ export default function ClientProgressPage() {
               key="admin-lookup-alert"
               className="auth-alert"
               role="alert"
-              initial={{ opacity: 0, y: -8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1, x: [0, -6, 6, -4, 4, 0] }}
-              exit={{ opacity: 0, y: -6, scale: 0.98 }}
-              transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -440,7 +440,6 @@ export default function ClientProgressPage() {
           <motion.button
             type="submit"
             className="auth-submit"
-            whileHover={{ y: -2, scale: 1.02, transition: { type: 'spring', stiffness: 360, damping: 22 } }}
             whileTap={{ scale: 0.98 }}
           >
             <span>{t('auth.progressGateway.previewSubmit')}</span>
@@ -537,12 +536,14 @@ export default function ClientProgressPage() {
               title={t('portal.progress.refreshTitle')}
             >
               <svg
-                width="14"
-                height="14"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 className={refreshing ? 'cp-spin' : ''}
                 aria-hidden="true"
               >
@@ -563,20 +564,25 @@ export default function ClientProgressPage() {
         </div>
       </header>
 
-      <main className="cp-main">
+      <motion.main
+        className="cp-main"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
         <AnimatePresence initial={false}>
           {refreshError && (
             <motion.div
               key="cp-refresh-banner"
               className="cp-banner is-danger"
               role="status"
-              initial={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="cp-banner-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="10" />
                   <line x1="12" y1="8" x2="12" y2="12" />
                   <line x1="12" y1="16" x2="12.01" y2="16" />
@@ -594,13 +600,13 @@ export default function ClientProgressPage() {
               key="cp-overdue-banner"
               className="cp-banner is-amber"
               role="status"
-              initial={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="cp-banner-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                   <line x1="12" y1="9" x2="12" y2="13" />
                   <line x1="12" y1="17" x2="12.01" y2="17" />
@@ -614,13 +620,7 @@ export default function ClientProgressPage() {
         </AnimatePresence>
 
         {/* Project Overview */}
-        <motion.section
-          className="cp-hero"
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <div className="cp-hero-backdrop" aria-hidden="true" />
+        <section className="cp-hero">
           <div className="cp-hero-content">
             <div className="cp-hero-top">
               <div>
@@ -632,6 +632,10 @@ export default function ClientProgressPage() {
                     title={t('portal.progress.copyCodeTitle')}
                   >
                     <span>{project.projectCode}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
                     {copied && <span className="cp-copied">{t('portal.progress.copied')}</span>}
                   </button>
 
@@ -665,9 +669,9 @@ export default function ClientProgressPage() {
             <div className="cp-bar-track" aria-label={t('portal.progress.progressBarAria', { percent: progressPercent })}>
               <motion.div
                 className={`cp-bar-fill${isCompleted ? ' is-completed' : ''}`}
-                initial={{ width: 0 }}
-                animate={{ width: `${progressPercent}%` }}
-                transition={{ duration: 0.85, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: progressPercent / 100 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               />
             </div>
 
@@ -709,15 +713,10 @@ export default function ClientProgressPage() {
               )}
             </div>
           </div>
-        </motion.section>
+        </section>
 
         {/* 5-Stage Stepper */}
-        <motion.section
-          className="cp-card"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.48, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-        >
+        <section className="cp-card">
           <div className="cp-card-head">
             <h2 className="cp-card-title">{t('portal.progress.workflowTitle')}</h2>
             <span className="cp-card-meta">{t('portal.progress.workflowMeta')}</span>
@@ -742,11 +741,11 @@ export default function ClientProgressPage() {
                 <div key={stageItem.id} className={`cp-step ${statusClass}`}>
                   <div className="cp-step-circle">
                     {stepDone ? (
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
                     ) : (
-                      <span>{idx + 1}</span>
+                      <span>{String(idx + 1).padStart(2, '0')}</span>
                     )}
                   </div>
                   <div className="cp-step-body">
@@ -757,16 +756,11 @@ export default function ClientProgressPage() {
               );
             })}
           </div>
-        </motion.section>
+        </section>
 
         {/* Milestones & Deliverables */}
         <div className="cp-grid">
-          <motion.section
-            className="cp-card"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.48, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-          >
+          <section className="cp-card">
             <div className="cp-card-head">
               <h2 className="cp-card-title">{t('portal.progress.milestonesTitle')}</h2>
               {Array.isArray(project.milestones) && project.milestones.length > 0 && (
@@ -797,13 +791,13 @@ export default function ClientProgressPage() {
                       <div className="cp-milestone-left">
                         <span className="cp-milestone-icon" aria-hidden="true">
                           {isDone ? (
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                               <polyline points="20 6 9 17 4 12" />
                             </svg>
                           ) : isDoing ? (
                             <span className="cp-milestone-dot" />
                           ) : (
-                            <span>{mIdx + 1}</span>
+                            <span>{String(mIdx + 1).padStart(2, '0')}</span>
                           )}
                         </span>
                         <span className="cp-milestone-title">{m.title || t('portal.progress.milestoneUntitled')}</span>
@@ -814,14 +808,11 @@ export default function ClientProgressPage() {
                 })}
               </div>
             )}
-          </motion.section>
+          </section>
 
-          <motion.aside
+          <aside
             className="cp-rail"
             aria-label={t('portal.progress.deliverablesAria')}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.48, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
           >
             <section className="cp-card">
               <div className="cp-card-head">
@@ -838,7 +829,7 @@ export default function ClientProgressPage() {
                   >
                     <div className="cp-dl-left">
                       <span className="cp-dl-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                           <polygon points="5 3 19 12 5 21 5 3" />
                         </svg>
                       </span>
@@ -847,7 +838,7 @@ export default function ClientProgressPage() {
                         <div className="cp-dl-desc">{t('portal.progress.demoAvailableDesc')}</div>
                       </div>
                     </div>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                       <polyline points="15 3 21 3 21 9" />
                       <line x1="10" y1="14" x2="21" y2="3" />
@@ -857,7 +848,7 @@ export default function ClientProgressPage() {
                   <div className="cp-dl-item is-disabled">
                     <div className="cp-dl-left">
                       <span className="cp-dl-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                           <polygon points="5 3 19 12 5 21 5 3" />
                         </svg>
                       </span>
@@ -878,7 +869,7 @@ export default function ClientProgressPage() {
                   >
                     <div className="cp-dl-left">
                       <span className="cp-dl-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                           <polyline points="7 10 12 15 17 10" />
                           <line x1="12" y1="15" x2="12" y2="3" />
@@ -889,7 +880,7 @@ export default function ClientProgressPage() {
                         <div className="cp-dl-desc">{t('portal.progress.finalAvailableDesc')}</div>
                       </div>
                     </div>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                       <polyline points="15 3 21 3 21 9" />
                       <line x1="10" y1="14" x2="21" y2="3" />
@@ -899,7 +890,7 @@ export default function ClientProgressPage() {
                   <div className="cp-dl-item is-disabled">
                     <div className="cp-dl-left">
                       <span className="cp-dl-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                           <polyline points="7 10 12 15 17 10" />
                           <line x1="12" y1="15" x2="12" y2="3" />
@@ -927,7 +918,7 @@ export default function ClientProgressPage() {
               </div>
 
               <div className="cp-support">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
                 <span>
@@ -935,9 +926,9 @@ export default function ClientProgressPage() {
                 </span>
               </div>
             </section>
-          </motion.aside>
+          </aside>
         </div>
-      </main>
+      </motion.main>
     </div>
     </MotionConfig>
   );

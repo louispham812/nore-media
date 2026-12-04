@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -63,7 +64,7 @@ export default function DatePicker({
   value = '',
   onChange,
   placeholder,
-  direction = 'up',
+  direction = 'auto',
   disabled = false,
   className = '',
 }) {
@@ -75,11 +76,44 @@ export default function DatePicker({
   const resolvedPlaceholder = placeholder || t('portal.datePicker.placeholder');
 
   const [isOpen, setIsOpen] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState({ top: 0, left: 0, openUp: false });
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
 
   const initialDate = useMemo(() => parseDate(value) || new Date(), [value]);
   const [viewYear, setViewYear] = useState(() => initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialDate.getMonth());
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === 'undefined') return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const width = 280;
+    const height = popoverRef.current?.offsetHeight || 320;
+    const gap = 6;
+    const pad = 8;
+
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    let openUp = false;
+    if (direction === 'up') {
+      openUp = rect.top - gap - height >= pad || spaceAbove > spaceBelow;
+    } else if (direction === 'down') {
+      openUp = spaceBelow < height + gap && spaceAbove > spaceBelow;
+    } else {
+      openUp = !(spaceBelow >= height + gap || spaceBelow >= spaceAbove);
+    }
+
+    const rawTop = openUp ? rect.top - gap - height : rect.bottom + gap;
+    const maxTop = Math.max(pad, window.innerHeight - height - pad);
+    const top = Math.min(Math.max(pad, rawTop), maxTop);
+
+    const maxLeft = Math.max(pad, window.innerWidth - width - pad);
+    const left = Math.min(Math.max(pad, rect.left), maxLeft);
+
+    setPopoverStyle({ top, left, openUp });
+  }, [direction]);
 
   useEffect(() => {
     if (isOpen) {
@@ -89,29 +123,45 @@ export default function DatePicker({
     }
   }, [isOpen, value]);
 
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    updatePosition();
+    const rafId = requestAnimationFrame(updatePosition);
+    window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
+    window.addEventListener('resize', updatePosition, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', updatePosition, { capture: true });
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen, updatePosition, viewYear, viewMonth]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inContainer = containerRef.current && containerRef.current.contains(e.target);
+      const inPopover = popoverRef.current && popoverRef.current.contains(e.target);
+      if (!inContainer && !inPopover) {
         setIsOpen(false);
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         setIsOpen(false);
       }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen]);
 
@@ -188,14 +238,108 @@ export default function DatePicker({
 
   const selectedDateObj = useMemo(() => parseDate(value), [value]);
   const todayObj = useMemo(() => new Date(), []);
+  const activeTheme = typeof document !== 'undefined' ? (document.documentElement.dataset.portalTheme || 'dark') : 'dark';
+
+  const popoverNode = (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="adm-dp-popover"
+          ref={popoverRef}
+          data-portal-theme={activeTheme}
+          className={`adm-dp-popover ${popoverStyle.openUp ? 'open-up' : 'open-down'}`}
+          style={{
+            position: 'fixed',
+            top: popoverStyle.top,
+            left: popoverStyle.left,
+            zIndex: 200,
+          }}
+          onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0, y: popoverStyle.openUp ? 4 : -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: popoverStyle.openUp ? 4 : -4 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="adm-dp-header">
+            <span className="adm-dp-title">
+              {monthNames[viewMonth]} / {viewYear}
+            </span>
+
+            <div className="adm-dp-nav">
+              <button
+                type="button"
+                className="adm-dp-nav-btn"
+                onClick={handlePrevMonth}
+                title={t('portal.datePicker.prevMonth')}
+                aria-label={t('portal.datePicker.prevMonth')}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="adm-dp-nav-btn"
+                onClick={handleNextMonth}
+                title={t('portal.datePicker.nextMonth')}
+                aria-label={t('portal.datePicker.nextMonth')}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div className="adm-dp-weekdays">
+            {dayNames.map((d) => (
+              <span key={d} className="adm-dp-weekday">
+                {d}
+              </span>
+            ))}
+          </div>
+
+          <div className="adm-dp-grid">
+            {calendarDays.map((dObj, idx) => {
+              const cellDate = new Date(dObj.year, dObj.month, dObj.day);
+              const isSelected = selectedDateObj && isSameDay(cellDate, selectedDateObj);
+              const isToday = isSameDay(cellDate, todayObj);
+
+              return (
+                <button
+                  key={`${dObj.year}-${dObj.month}-${dObj.day}-${idx}`}
+                  type="button"
+                  className={`adm-dp-day ${!dObj.isCurrentMonth ? 'other-month' : ''} ${
+                    isToday ? 'is-today' : ''
+                  } ${isSelected ? 'is-selected' : ''}`}
+                  onClick={() => handleSelectDay(dObj)}
+                >
+                  {dObj.day}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="adm-dp-footer">
+            <button type="button" className="adm-dp-quick" onClick={handleSelectToday}>
+              {t('portal.datePicker.today')}
+            </button>
+            <button type="button" className="adm-dp-quick is-danger" onClick={handleClear}>
+              {t('portal.datePicker.clear')}
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <div
       ref={containerRef}
       className={`adm-dp-wrap ${className}`}
-      style={{ position: 'relative', zIndex: isOpen ? 60 : 1 }}
+      style={{ position: 'relative' }}
     >
-      <div className="adm-dp-trigger">
+      <div ref={triggerRef} className="adm-dp-trigger">
         <input
           type="text"
           className="adm-input adm-dp-input"
@@ -227,7 +371,7 @@ export default function DatePicker({
           title={t('portal.datePicker.openCalendar')}
           disabled={disabled}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
             <line x1="16" y1="2" x2="16" y2="6" />
             <line x1="8" y1="2" x2="8" y2="6" />
@@ -236,87 +380,7 @@ export default function DatePicker({
         </button>
       </div>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            key="adm-dp-popover"
-            className={`adm-dp-popover ${direction === 'up' ? 'open-up' : 'open-down'}`}
-            initial={{ opacity: 0, y: direction === 'up' ? 6 : -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: direction === 'up' ? 4 : -4, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          >
-          <div className="adm-dp-header">
-            <span className="adm-dp-title">
-              {monthNames[viewMonth]} / {viewYear}
-            </span>
-
-            <div className="adm-dp-nav">
-              <button
-                type="button"
-                className="adm-dp-nav-btn"
-                onClick={handlePrevMonth}
-                title={t('portal.datePicker.prevMonth')}
-                aria-label={t('portal.datePicker.prevMonth')}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="adm-dp-nav-btn"
-                onClick={handleNextMonth}
-                title={t('portal.datePicker.nextMonth')}
-                aria-label={t('portal.datePicker.nextMonth')}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div className="adm-dp-weekdays">
-            {dayNames.map((d) => (
-              <span key={d} className="adm-dp-weekday">
-                {d}
-              </span>
-            ))}
-          </div>
-
-          <div className="adm-dp-grid">
-            {calendarDays.map((dObj, idx) => {
-              const cellDate = new Date(dObj.year, dObj.month, dObj.day);
-              const isSelected = selectedDateObj && isSameDay(cellDate, selectedDateObj);
-              const isToday = isSameDay(cellDate, todayObj);
-
-              return (
-                <button
-                  key={`${dObj.year}-${dObj.month}-${dObj.day}-${idx}`}
-                  type="button"
-                  className={`adm-dp-day ${!dObj.isCurrentMonth ? 'other-month' : ''} ${
-                    isToday ? 'today' : ''
-                  } ${isSelected ? 'selected' : ''}`}
-                  onClick={() => handleSelectDay(dObj)}
-                >
-                  {dObj.day}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="adm-dp-footer">
-            <button type="button" className="adm-dp-quick" onClick={handleSelectToday}>
-              {t('portal.datePicker.today')}
-            </button>
-            <button type="button" className="adm-dp-quick is-danger" onClick={handleClear}>
-              {t('portal.datePicker.clear')}
-            </button>
-          </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {typeof document !== 'undefined' ? createPortal(popoverNode, document.body) : popoverNode}
     </div>
   );
 }

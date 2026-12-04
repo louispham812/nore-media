@@ -19,8 +19,9 @@ const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
 const ClientProgressPage = lazy(() => import("./pages/ClientProgressPage.jsx"));
 
 function PortalRouteFallback() {
+  const { t } = useTranslation();
   return (
-    <div className="app-route-fallback" role="status" aria-label="Đang tải trang">
+    <div className="app-route-fallback" role="status" aria-label={t("portal.admin.loadingShort")}>
       <div className="app-route-spinner" />
     </div>
   );
@@ -2200,10 +2201,15 @@ export default function App() {
   const activePage = currentPage(location.pathname);
 
   useEffect(() => {
+    const currentLang = (i18n.resolvedLanguage || i18n.language || "vi").startsWith("en")
+      ? "en"
+      : "vi";
+    document.documentElement.lang = currentLang;
+
     if (location.pathname.startsWith('/admin')) {
       updatePageMeta({
-        title: "Admin Portal | NORE MEDIA",
-        description: "Hệ thống quản trị nội bộ NORE MEDIA.",
+        title: t("portal.admin.pageTitle"),
+        description: t("portal.admin.pageDescription"),
         canonicalPath: "/admin",
         noindex: true,
       });
@@ -2211,8 +2217,8 @@ export default function App() {
     }
     if (location.pathname === '/login') {
       updatePageMeta({
-        title: "Đăng Nhập | NORE MEDIA",
-        description: "Cổng đăng nhập dành cho Khách hàng và Quản trị viên NORE MEDIA.",
+        title: t("auth.login.pageTitle"),
+        description: t("auth.login.pageDescription"),
         canonicalPath: "/login",
         noindex: true,
       });
@@ -2220,8 +2226,8 @@ export default function App() {
     }
     if (location.pathname === '/tien-do') {
       updatePageMeta({
-        title: "Tiến Độ Dự Án | NORE MEDIA",
-        description: "Cổng theo dõi tiến độ sản xuất dự án dành cho khách hàng NORE MEDIA.",
+        title: t("auth.progressGateway.pageTitle"),
+        description: t("auth.progressGateway.pageDescription"),
         canonicalPath: "/tien-do",
         noindex: true,
       });
@@ -2240,7 +2246,7 @@ export default function App() {
       canonicalPath,
       noindex: isNotFound,
     });
-  }, [activePage, location.pathname, t, i18n.language]);
+  }, [activePage, location.pathname, t, i18n.language, i18n.resolvedLanguage]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(

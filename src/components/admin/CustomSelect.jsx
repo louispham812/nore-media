@@ -1,23 +1,24 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 
 const STATUS_COLORS = {
   // Payment statuses
   'Chưa thanh toán': 'var(--p-red)',
-  'Chờ tạm ứng': 'var(--p-orange)',
-  'Đã đặt cọc 50%': 'var(--p-amber)',
-  'Đã tạm ứng 50%': 'var(--p-amber)',
-  'Đã đặt cọc 70%': 'var(--p-teal)',
-  'Đã tạm ứng 70%': 'var(--p-teal)',
+  'Chờ tạm ứng': 'var(--p-accent)',
+  'Đã đặt cọc 50%': 'var(--p-accent)',
+  'Đã tạm ứng 50%': 'var(--p-accent)',
+  'Đã đặt cọc 70%': 'var(--p-accent)',
+  'Đã tạm ứng 70%': 'var(--p-accent)',
   'Đã thanh toán 100%': 'var(--p-green)',
   // Production stages
-  'Đề xuất / Pitching': 'var(--p-indigo)',
-  'Đang đàm phán': 'var(--p-amber)',
-  'Tiền kỳ': 'var(--p-sky)',
-  'Đang sản xuất': 'var(--p-blue)',
-  'Hậu kỳ': 'var(--p-purple)',
-  'Chỉnh sửa / Feedback': 'var(--p-orange)',
+  'Đề xuất / Pitching': 'var(--p-text-muted)',
+  'Đang đàm phán': 'var(--p-text-muted)',
+  'Tiền kỳ': 'var(--p-text-muted)',
+  'Đang sản xuất': 'var(--p-accent)',
+  'Hậu kỳ': 'var(--p-accent)',
+  'Chỉnh sửa / Feedback': 'var(--p-accent)',
   'Hoàn thành': 'var(--p-green)',
   all: 'var(--p-text-muted)',
 };
@@ -28,18 +29,11 @@ function getStatusColor(val) {
   const lower = String(val).toLowerCase();
   // Payment fallbacks
   if (lower.includes('100%') || lower.includes('đã thanh toán')) return 'var(--p-green)';
-  if (lower.includes('70%')) return 'var(--p-teal)';
-  if (lower.includes('50%') || lower.includes('đặt cọc')) return 'var(--p-amber)';
-  if (lower.includes('chờ tạm ứng') || lower.includes('tạm ứng')) return 'var(--p-orange)';
+  if (lower.includes('70%') || lower.includes('50%') || lower.includes('đặt cọc') || lower.includes('tạm ứng')) return 'var(--p-accent)';
   if (lower.includes('chưa')) return 'var(--p-red)';
   // Stage fallbacks
   if (lower.includes('hoàn thành')) return 'var(--p-green)';
-  if (lower.includes('chỉnh sửa') || lower.includes('feedback')) return 'var(--p-orange)';
-  if (lower.includes('hậu kỳ')) return 'var(--p-purple)';
-  if (lower.includes('sản xuất')) return 'var(--p-blue)';
-  if (lower.includes('tiền kỳ')) return 'var(--p-sky)';
-  if (lower.includes('đàm phán')) return 'var(--p-amber)';
-  if (lower.includes('đề xuất') || lower.includes('pitching')) return 'var(--p-indigo)';
+  if (lower.includes('chỉnh sửa') || lower.includes('feedback') || lower.includes('hậu kỳ') || lower.includes('sản xuất')) return 'var(--p-accent)';
   return 'var(--p-text-muted)';
 }
 
@@ -57,11 +51,17 @@ export default function CustomSelect({
   const { t } = useTranslation();
   const resolvedPlaceholder = placeholder || t('portal.select.placeholder');
   const [isOpen, setIsOpen] = useState(false);
-  const [openUpwards, setOpenUpwards] = useState(direction === 'up');
-  const [alignRight, setAlignRight] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState({
+    top: 0,
+    left: 0,
+    minWidth: 180,
+    maxWidth: 320,
+    openUp: false,
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
+  const dropdownRef = useRef(null);
   const searchInputRef = useRef(null);
 
   const normalizedOptions = useMemo(() => {
@@ -99,46 +99,88 @@ export default function CustomSelect({
     return normalizedOptions.some((opt) => String(opt.value).toLowerCase() === q);
   }, [normalizedOptions, searchQuery]);
 
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === 'undefined') return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const gap = 4;
+    const pad = 8;
+
+    const maxViewportWidth = Math.max(180, window.innerWidth - pad * 2);
+    const minWidth = Math.min(Math.max(rect.width, 180), maxViewportWidth);
+    const maxWidth = Math.min(Math.max(rect.width, 320), maxViewportWidth);
+    const effectiveWidth = Math.min(
+      Math.max(dropdownRef.current?.offsetWidth || minWidth, minWidth),
+      maxWidth
+    );
+
+    const rawLeft =
+      rect.left + effectiveWidth > window.innerWidth - pad
+        ? rect.right - effectiveWidth
+        : rect.left;
+    const maxLeft = Math.max(pad, window.innerWidth - effectiveWidth - pad);
+    const left = Math.min(Math.max(pad, rawLeft), maxLeft);
+
+    const height = dropdownRef.current?.offsetHeight || (allowCustom ? 276 : 228);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    let openUp = false;
+    if (direction === 'up') {
+      openUp = rect.top - gap - height >= pad || spaceAbove > spaceBelow;
+    } else if (direction === 'down') {
+      openUp = spaceBelow < height + gap && spaceAbove > spaceBelow;
+    } else {
+      openUp = !(spaceBelow >= height + gap || spaceBelow >= spaceAbove);
+    }
+
+    const rawTop = openUp ? rect.top - gap - height : rect.bottom + gap;
+    const maxTop = Math.max(pad, window.innerHeight - height - pad);
+    const top = Math.min(Math.max(pad, rawTop), maxTop);
+
+    setPopoverStyle({ top, left, minWidth, maxWidth, openUp });
+  }, [direction, allowCustom]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    updatePosition();
+    const rafId = requestAnimationFrame(updatePosition);
+    window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
+    window.addEventListener('resize', updatePosition, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', updatePosition, { capture: true });
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen, updatePosition, filteredOptions.length, searchQuery]);
+
   const handleToggle = useCallback(() => {
     if (disabled) return;
-    if (!isOpen && triggerRef.current) {
+    const nextOpen = !isOpen;
+    if (nextOpen) {
       setSearchQuery('');
-      const rect = triggerRef.current.getBoundingClientRect();
-      setAlignRight(rect.left + 240 > window.innerWidth);
-
-      if (direction === 'up') {
-        setOpenUpwards(true);
-      } else if (direction === 'down') {
-        setOpenUpwards(false);
-      } else {
-        const scrollParent = triggerRef.current.closest('.adm-modal-body') || null;
-        if (scrollParent) {
-          const parentRect = scrollParent.getBoundingClientRect();
-          setOpenUpwards(parentRect.bottom - rect.bottom < 220);
-        } else {
-          const spaceBelow = window.innerHeight - rect.bottom;
-          setOpenUpwards(spaceBelow < 240 && rect.top > 240);
-        }
-      }
-
       if (allowCustom) {
-        setTimeout(() => searchInputRef.current?.focus(), 40);
+        requestAnimationFrame(() => {
+          setTimeout(() => searchInputRef.current?.focus(), 20);
+        });
       }
     }
-    setIsOpen((prev) => !prev);
-  }, [disabled, isOpen, direction, allowCustom]);
+    setIsOpen(nextOpen);
+  }, [disabled, isOpen, allowCustom]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inContainer = containerRef.current && containerRef.current.contains(e.target);
+      const inDropdown = dropdownRef.current && dropdownRef.current.contains(e.target);
+      if (!inContainer && !inDropdown) {
         setIsOpen(false);
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         setIsOpen(false);
         triggerRef.current?.focus();
       }
@@ -146,12 +188,12 @@ export default function CustomSelect({
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen]);
 
@@ -161,61 +203,37 @@ export default function CustomSelect({
     triggerRef.current?.focus();
   };
 
-  return (
-    <div
-      ref={containerRef}
-      className={`adm-select-wrap ${pill ? 'is-pill' : ''} ${isOpen ? 'is-open' : ''} ${className}`}
-      style={{ position: 'relative', zIndex: isOpen ? 50 : 1 }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`adm-select-trigger ${pill ? 'is-pill' : ''}`}
-        onClick={handleToggle}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        disabled={disabled}
-      >
-        <span className="adm-select-trigger-content">
-          {currentColor && (
-            <span
-              className="adm-select-dot"
-              style={{ backgroundColor: currentColor }}
-            />
-          )}
-          <span className="adm-select-text">{displayLabel}</span>
-        </span>
+  const activeTheme =
+    typeof document !== 'undefined'
+      ? document.documentElement.dataset.portalTheme || 'dark'
+      : 'dark';
 
-        <svg
-          className={`adm-select-chevron ${isOpen ? 'is-rotated' : ''}`}
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+  const dropdownNode = (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="adm-select-dropdown"
+          ref={dropdownRef}
+          data-portal-theme={activeTheme}
+          className={`adm-select-dropdown ${popoverStyle.openUp ? 'open-up' : 'open-down'}`}
+          role="listbox"
+          style={{
+            position: 'fixed',
+            top: popoverStyle.top,
+            left: popoverStyle.left,
+            minWidth: popoverStyle.minWidth,
+            maxWidth: popoverStyle.maxWidth,
+            zIndex: 200,
+          }}
+          onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0, y: popoverStyle.openUp ? 4 : -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: popoverStyle.openUp ? 4 : -4 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
         >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
-      </button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            key="adm-select-dropdown"
-            className={`adm-select-dropdown ${openUpwards ? 'open-up' : 'open-down'} ${alignRight ? 'align-right' : ''}`}
-            role="listbox"
-            initial={{ opacity: 0, y: openUpwards ? 6 : -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: openUpwards ? 4 : -4, scale: 0.98 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          >
           {allowCustom && (
             <div className="adm-select-search">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
@@ -291,7 +309,7 @@ export default function CustomSelect({
                   </span>
 
                   {isSelected && (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
                   )}
@@ -302,6 +320,50 @@ export default function CustomSelect({
           </motion.div>
         )}
       </AnimatePresence>
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      className={`adm-select-wrap ${pill ? 'is-pill' : ''} ${isOpen ? 'is-open' : ''} ${className}`}
+      style={{ position: 'relative' }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`adm-select-trigger ${pill ? 'is-pill' : ''}`}
+        onClick={handleToggle}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        disabled={disabled}
+      >
+        <span className="adm-select-trigger-content">
+          {currentColor && (
+            <span
+              className="adm-select-dot"
+              style={{ backgroundColor: currentColor }}
+            />
+          )}
+          <span className="adm-select-text">{displayLabel}</span>
+        </span>
+
+        <svg
+          className={`adm-select-chevron ${isOpen ? 'is-rotated' : ''}`}
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {typeof document !== 'undefined' ? createPortal(dropdownNode, document.body) : dropdownNode}
     </div>
   );
 }

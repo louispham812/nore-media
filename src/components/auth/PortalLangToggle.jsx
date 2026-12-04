@@ -9,13 +9,17 @@ export default function PortalLangToggle({ className = '' }) {
   const currentLang = (i18n.resolvedLanguage || i18n.language || 'vi').startsWith('en') ? 'en' : 'vi';
 
   const handleToggleLang = () => {
-    i18n.changeLanguage(currentLang === 'vi' ? 'en' : 'vi');
+    const nextLang = currentLang === 'vi' ? 'en' : 'vi';
+    i18n.changeLanguage(nextLang);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = nextLang;
+    }
   };
 
   return (
     <motion.button
       type="button"
-      whileTap={{ scale: 0.96 }}
+      whileTap={{ scale: 0.98 }}
       className={`portal-lang-toggle${className ? ` ${className}` : ''}`}
       onClick={handleToggleLang}
       aria-label={t('auth.common.langSwitchAria')}
@@ -26,7 +30,7 @@ export default function PortalLangToggle({ className = '' }) {
         className="portal-lang-pill"
         initial={false}
         animate={{ x: currentLang === 'en' ? '100%' : '0%' }}
-        transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         aria-hidden="true"
       />
       <span className={currentLang === 'vi' ? 'is-active' : ''}>VI</span>

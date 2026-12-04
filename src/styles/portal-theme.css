@@ -1,169 +1,138 @@
 /* =====================================================
-   NORE MEDIA — 3-Layer Portal Design Tokens
-   Pure Cinema Monochrome + Frosted Glassmorphism
-   Matches the public homepage aesthetic across Dark & Light themes
+   NORE MEDIA — Portal Design Tokens
+   Color-grading suite (Graphite Dark) & Gallery Paper (Light)
+   Accent: Warm Tungsten Amber
    ===================================================== */
 
 :root,
 [data-portal-theme="dark"] {
   /* Typography */
-  --p-font-display: 'Montserrat', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
-  --p-font: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --p-font-display: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --p-font: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --p-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Geometry & Motion */
-  --p-radius-card: 1.25rem;
-  --p-radius-input: 0.9rem;
-  --p-radius-pill: 999px;
-  --p-blur: 18px;
-  --p-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --p-dur-fast: 180ms;
-  --p-dur-base: 280ms;
-  --p-dur-slow: 420ms;
+  /* Nested Radius Scale */
+  --p-radius-sm: 6px;
+  --p-radius-control: 8px;
+  --p-radius-input: var(--p-radius-control);
+  --p-radius-card: 12px;
+  --p-radius-panel: 16px;
 
-  /* Semantic Surface & Ink (Dark Mode — Exact Homepage DNA) */
-  --p-bg: #000000;
-  --p-bg-gradient:
-    radial-gradient(circle at top left, rgba(255, 255, 255, 0.09), transparent 34%),
-    linear-gradient(135deg, #000000 0%, #09090b 65%, #050507 100%);
-  --p-header-bg: rgba(0, 0, 0, 0.82);
+  /* Motion */
+  --p-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --p-dur-fast: 150ms;
+  --p-dur-base: 200ms;
+  --p-dur-enter: 320ms;
 
-  --p-surface: rgba(255, 255, 255, 0.045);
-  --p-surface-solid: #0f0f12;
-  --p-surface-2: rgba(255, 255, 255, 0.075);
-  --p-surface-3: rgba(255, 255, 255, 0.12);
+  /* Dark Graphite Ramp */
+  --p-bg-deep: #0f0f10;
+  --p-bg: #141415;
+  --p-surface: #19191b;
+  --p-surface-solid: #19191b;
+  --p-surface-2: #222225;
+  --p-surface-3: #2a2a2e;
+  --p-header-bg: #141415;
 
-  --p-border: rgba(255, 255, 255, 0.12);
-  --p-border-strong: rgba(255, 255, 255, 0.24);
+  --p-active-row: linear-gradient(180deg, #27272a 0%, #202023 100%);
+  --p-active-row-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
-  --p-text: #f8fafc;
-  --p-text-secondary: #cbd5e1;
-  --p-text-muted: #94a3b8;
+  --p-border: rgba(237, 237, 237, 0.08);
+  --p-border-strong: rgba(237, 237, 237, 0.16);
+
+  --p-text: #ededed;
+  --p-text-secondary: #a1a1a6;
+  --p-text-muted: #7e7e85;
   --p-text-2: var(--p-text-secondary);
   --p-text-3: var(--p-text-muted);
 
-  --p-accent: #ffffff;
-  --p-accent-soft: rgba(255, 255, 255, 0.12);
-  --p-ring: rgba(255, 255, 255, 0.18);
+  /* Single Accent: Warm Tungsten Amber */
+  --p-accent: #d99b43;
+  --p-accent-ink: #e5ae5b;
+  --p-accent-soft: rgba(217, 155, 67, 0.12);
+  --p-accent-border: rgba(217, 155, 67, 0.30);
+  --p-ring: rgba(217, 155, 67, 0.35);
 
-  /* Component Tokens: Primary Pill CTA */
-  --p-cta-bg: linear-gradient(90deg, #ffffff 0%, #d4d8df 100%);
+  /* Primary Action (off-white on dark) */
+  --p-cta-bg: #ededed;
   --p-cta-hover-bg: #ffffff;
-  --p-cta-glow-low: 0 0 20px rgba(255, 255, 255, 0.15);
-  --p-cta-glow-high: 0 0 36px rgba(255, 255, 255, 0.35);
-  --p-cta-hover-shadow: 0 0 40px rgba(255, 255, 255, 0.45);
-  --p-cta-text: #09090b;
+  --p-cta-text: #141415;
 
-  /* Accessible Semantic Status Tokens */
-  --p-green: #34d399;
-  --p-green-bg: rgba(52, 211, 153, 0.12);
-  --p-green-border: rgba(52, 211, 153, 0.34);
-  --p-amber: #fbbf24;
-  --p-amber-bg: rgba(251, 191, 36, 0.12);
-  --p-amber-border: rgba(251, 191, 36, 0.34);
-  --p-red: #f87171;
-  --p-red-bg: rgba(248, 113, 113, 0.12);
-  --p-red-border: rgba(248, 113, 113, 0.34);
-  --p-indigo: #818cf8;
-  --p-indigo-bg: rgba(129, 140, 248, 0.13);
-  --p-indigo-border: rgba(129, 140, 248, 0.34);
-  --p-sky: #38bdf8;
-  --p-sky-bg: rgba(56, 189, 248, 0.13);
-  --p-sky-border: rgba(56, 189, 248, 0.34);
-  --p-blue: #60a5fa;
-  --p-blue-bg: rgba(96, 165, 250, 0.13);
-  --p-blue-border: rgba(96, 165, 250, 0.36);
-  --p-purple: #c084fc;
-  --p-purple-bg: rgba(192, 132, 252, 0.13);
-  --p-purple-border: rgba(192, 132, 252, 0.34);
-  --p-orange: #fb923c;
-  --p-orange-bg: rgba(251, 146, 60, 0.13);
-  --p-orange-border: rgba(251, 146, 60, 0.34);
-  --p-teal: #2dd4bf;
-  --p-teal-bg: rgba(45, 212, 191, 0.13);
-  --p-teal-border: rgba(45, 212, 191, 0.34);
+  /* Semantic Status Tokens */
+  --p-green: #4cc38a;
+  --p-green-bg: rgba(76, 195, 138, 0.12);
+  --p-green-border: rgba(76, 195, 138, 0.28);
+  --p-amber: #e5ae5b;
+  --p-amber-bg: rgba(217, 155, 67, 0.12);
+  --p-amber-border: rgba(217, 155, 67, 0.28);
+  --p-red: #e5484d;
+  --p-red-bg: rgba(229, 72, 77, 0.12);
+  --p-red-border: rgba(229, 72, 77, 0.28);
 
-  /* Shadows */
-  --p-shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.32);
-  --p-shadow-md: 0 20px 48px rgba(0, 0, 0, 0.48);
-  --p-shadow-lg: 0 28px 68px rgba(0, 0, 0, 0.68);
+  /* Depth: hairlines on surfaces; shadows only on floating overlays */
+  --p-shadow-sm: none;
+  --p-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --p-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.56);
 
   color-scheme: dark;
 }
 
 [data-portal-theme="light"] {
-  /* Semantic Surface & Ink (Light Mode — Editorial Gallery White) */
-  --p-bg: #f8f9fb;
-  --p-bg-gradient:
-    radial-gradient(circle at top left, rgba(15, 23, 42, 0.045), transparent 36%),
-    linear-gradient(135deg, #ffffff 0%, #f4f5f8 70%, #eef0f4 100%);
-  --p-header-bg: rgba(255, 255, 255, 0.86);
-
-  --p-surface: rgba(255, 255, 255, 0.84);
+  /* Light Gallery Paper Ramp */
+  --p-bg-deep: #f2f2f0;
+  --p-bg: #f8f8f7;
+  --p-surface: #ffffff;
   --p-surface-solid: #ffffff;
-  --p-surface-2: rgba(15, 23, 42, 0.045);
-  --p-surface-3: rgba(15, 23, 42, 0.085);
+  --p-surface-2: #f2f2f0;
+  --p-surface-3: #e8e8e5;
+  --p-header-bg: #ffffff;
 
-  --p-border: rgba(15, 23, 42, 0.10);
-  --p-border-strong: rgba(15, 23, 42, 0.22);
+  --p-active-row: #eaeae7;
+  --p-active-row-highlight: none;
 
-  --p-text: #09090b;
-  --p-text-secondary: #475569;
-  --p-text-muted: #64748b;
+  --p-border: rgba(23, 23, 23, 0.08);
+  --p-border-strong: rgba(23, 23, 23, 0.16);
+
+  --p-text: #171717;
+  --p-text-secondary: #525252;
+  --p-text-muted: #707070;
   --p-text-2: var(--p-text-secondary);
   --p-text-3: var(--p-text-muted);
 
-  --p-accent: #09090b;
-  --p-accent-soft: rgba(9, 9, 11, 0.08);
-  --p-ring: rgba(9, 9, 11, 0.14);
+  /* Single Accent: Warm Tungsten Amber */
+  --p-accent: #b87318;
+  --p-accent-ink: #8f560e;
+  --p-accent-soft: rgba(184, 115, 24, 0.10);
+  --p-accent-border: rgba(184, 115, 24, 0.28);
+  --p-ring: rgba(184, 115, 24, 0.26);
 
-  /* Component Tokens: Primary Pill CTA */
-  --p-cta-bg: linear-gradient(135deg, #18181b 0%, #09090b 100%);
-  --p-cta-hover-bg: #18181b;
-  --p-cta-glow-low: 0 6px 18px rgba(9, 9, 11, 0.14);
-  --p-cta-glow-high: 0 10px 28px rgba(9, 9, 11, 0.26);
-  --p-cta-hover-shadow: 0 14px 34px rgba(9, 9, 11, 0.30);
+  /* Primary Action (charcoal on light) */
+  --p-cta-bg: #171717;
+  --p-cta-hover-bg: #292929;
   --p-cta-text: #ffffff;
 
-  /* High-Contrast Daylight Semantic Status Tokens */
-  --p-green: #047857;
-  --p-green-bg: rgba(4, 120, 87, 0.09);
-  --p-green-border: rgba(4, 120, 87, 0.28);
-  --p-amber: #b45309;
-  --p-amber-bg: rgba(180, 83, 9, 0.09);
-  --p-amber-border: rgba(180, 83, 9, 0.28);
-  --p-red: #b91c1c;
-  --p-red-bg: rgba(185, 28, 28, 0.09);
-  --p-red-border: rgba(185, 28, 28, 0.28);
-  --p-indigo: #4f46e5;
-  --p-indigo-bg: rgba(79, 70, 229, 0.09);
-  --p-indigo-border: rgba(79, 70, 229, 0.28);
-  --p-sky: #0284c7;
-  --p-sky-bg: rgba(2, 132, 199, 0.09);
-  --p-sky-border: rgba(2, 132, 199, 0.28);
-  --p-blue: #2563eb;
-  --p-blue-bg: rgba(37, 99, 235, 0.09);
-  --p-blue-border: rgba(37, 99, 235, 0.28);
-  --p-purple: #7c3aed;
-  --p-purple-bg: rgba(124, 58, 237, 0.09);
-  --p-purple-border: rgba(124, 58, 237, 0.28);
-  --p-orange: #c2410c;
-  --p-orange-bg: rgba(194, 65, 12, 0.09);
-  --p-orange-border: rgba(194, 65, 12, 0.28);
-  --p-teal: #0f766e;
-  --p-teal-bg: rgba(15, 118, 110, 0.09);
-  --p-teal-border: rgba(15, 118, 110, 0.28);
+  /* Semantic Status Tokens */
+  --p-green: #15803d;
+  --p-green-bg: rgba(21, 128, 61, 0.09);
+  --p-green-border: rgba(21, 128, 61, 0.24);
+  --p-amber: #8f560e;
+  --p-amber-bg: rgba(184, 115, 24, 0.10);
+  --p-amber-border: rgba(184, 115, 24, 0.26);
+  --p-red: #dc2626;
+  --p-red-bg: rgba(220, 38, 38, 0.09);
+  --p-red-border: rgba(220, 38, 38, 0.24);
 
-  --p-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05);
-  --p-shadow-md: 0 16px 40px rgba(15, 23, 42, 0.08);
-  --p-shadow-lg: 0 26px 64px rgba(15, 23, 42, 0.14);
+  --p-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --p-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --p-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.12);
 
   color-scheme: light;
 }
 
-/* Accessible Focus Ring (links, buttons, explicit focusable regions) */
+/* Accessible Focus Ring */
 [data-portal-theme] a:focus-visible,
 [data-portal-theme] button:focus-visible,
+[data-portal-theme] input:focus-visible,
+[data-portal-theme] textarea:focus-visible,
 [data-portal-theme] [tabindex]:focus-visible {
   outline: 2px solid var(--p-accent);
   outline-offset: 2px;
@@ -173,109 +142,102 @@
 .portal-brand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   text-decoration: none;
   color: var(--p-text);
   min-width: 0;
-  transition: opacity var(--p-dur-fast) ease;
+  transition: opacity var(--p-dur-fast) var(--p-ease);
 }
 
 .portal-brand:hover {
-  opacity: 0.88;
+  opacity: 0.85;
 }
 
 .portal-brand.is-on-media {
-  color: #f8fafc;
+  color: #ededed;
 }
 
 .portal-brand-mark {
   display: block;
   width: auto;
-  height: 32px;
+  height: 28px;
   object-fit: contain;
   flex-shrink: 0;
-  transition: transform var(--p-dur-base) var(--p-ease), filter var(--p-dur-base) ease;
 }
 
 .portal-brand.is-lg .portal-brand-mark {
-  height: 38px;
+  height: 32px;
 }
 
-.portal-brand:hover .portal-brand-mark {
-  transform: scale(1.04);
-}
-
-/* Invert crisp white /logo.png to pure black on Light theme surfaces */
+/* Invert crisp white /logo.png to dark on Light theme surfaces */
 [data-portal-theme="light"] .portal-brand:not(.is-on-media) .portal-brand-mark {
   filter: invert(1);
 }
 
 .portal-brand-name {
   font-family: var(--p-font-display);
-  font-weight: 700;
-  font-size: 0.88rem;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .portal-brand.is-lg .portal-brand-name {
-  font-size: 0.94rem;
+  font-size: 15px;
 }
 
 .portal-brand-sep {
   width: 1px;
-  height: 15px;
+  height: 14px;
   background: var(--p-border-strong);
   flex-shrink: 0;
 }
 
 .portal-brand-section {
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--p-text-secondary);
   white-space: nowrap;
 }
 
-/* Shared Theme Toggle Pill */
+/* Shared Theme Toggle */
 .portal-theme-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--p-radius-pill);
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--p-radius-control);
   background: var(--p-surface-2);
   border: 1px solid var(--p-border);
   color: var(--p-text-secondary);
   font-family: var(--p-font);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
   transition:
     border-color var(--p-dur-fast) var(--p-ease),
     color var(--p-dur-fast) var(--p-ease),
-    background-color var(--p-dur-fast) var(--p-ease),
-    transform var(--p-dur-fast) var(--p-ease);
+    background-color var(--p-dur-fast) var(--p-ease);
 }
 
 .portal-theme-toggle:hover {
   border-color: var(--p-border-strong);
   color: var(--p-text);
   background: var(--p-surface-3);
-  transform: translateY(-1px);
 }
 
 .portal-theme-toggle-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
 
@@ -283,15 +245,15 @@
   flex-shrink: 0;
 }
 
-/* Shared VI/EN Sliding Language Toggle Pill (matches homepage .lang-switch-pill) */
+/* Shared VI/EN Sliding Language Toggle */
 .portal-lang-toggle {
   position: relative;
   display: inline-grid;
   grid-template-columns: repeat(2, 1fr);
   align-items: center;
   height: 36px;
-  padding: 3px;
-  border-radius: var(--p-radius-pill);
+  padding: 2px;
+  border-radius: var(--p-radius-control);
   background: var(--p-surface-2);
   border: 1px solid var(--p-border);
   cursor: pointer;
@@ -300,25 +262,21 @@
   isolation: isolate;
   transition:
     border-color var(--p-dur-fast) var(--p-ease),
-    background-color var(--p-dur-fast) var(--p-ease),
-    transform var(--p-dur-fast) var(--p-ease);
+    background-color var(--p-dur-fast) var(--p-ease);
 }
 
 .portal-lang-toggle:hover {
   border-color: var(--p-border-strong);
-  background: var(--p-surface-3);
-  transform: translateY(-1px);
 }
 
 .portal-lang-pill {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: var(--p-radius-pill);
-  background: var(--p-accent);
-  box-shadow: var(--p-shadow-sm);
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: var(--p-radius-sm);
+  background: var(--p-cta-bg);
   z-index: 1;
   pointer-events: none;
 }
@@ -329,14 +287,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: var(--p-radius-pill);
-  font-family: var(--p-font);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--p-radius-sm);
+  font-family: var(--p-font-mono);
+  font-size: 12px;
+  font-weight: 500;
   color: var(--p-text-secondary);
   transition: color var(--p-dur-fast) var(--p-ease);
 }
@@ -352,12 +309,32 @@
   }
 
   .portal-theme-toggle {
-    min-width: 38px;
+    min-width: 36px;
     padding: 0 10px;
   }
 
   .portal-theme-toggle > span:last-child {
     display: none;
+  }
+}
+
+/* Windows Forced Colors (High Contrast) support */
+@media (forced-colors: active) {
+  [data-portal-theme] a:focus-visible,
+  [data-portal-theme] button:focus-visible,
+  [data-portal-theme] input:focus-visible,
+  [data-portal-theme] textarea:focus-visible,
+  [data-portal-theme] [tabindex]:focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  [data-portal-theme] [role="tab"][aria-selected="true"] {
+    border: 2px solid Highlight;
+  }
+
+  [data-portal-theme] .cp-bar-fill,
+  [data-portal-theme] .adm-bar-fill {
+    background: Highlight;
   }
 }
 
